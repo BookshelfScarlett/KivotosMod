@@ -1,8 +1,9 @@
-﻿using KivotosMod.Globals.Database.Paths;
+using KivotosMod.Globals.Database.Paths;
 using KivotosMod.Globals.Graphics;
 using KivotosMod.Globals.Methods;
 using Terraria;
 using Terraria.ModLoader;
+using Terraria.ID;
 
 namespace KivotosMod.Globals.Classes
 {
@@ -13,6 +14,11 @@ namespace KivotosMod.Globals.Classes
     /// </summary>
     public abstract class KivotosRangedWeaponProjectile : ModProjectile, ILocalizedModType
     {
+        private Vector2 _lastSyncedAim;
+        private int _lastSyncedDirection;
+        private int _ammoProjectile;
+        private float _shotKnockback;
+
         public Player Owner => Main.player[Projectile.owner];
         public override string LocalizationCategory => LocalizationsDatabase.Projs.StudentWeapons;
         /// <summary>
@@ -75,6 +81,7 @@ namespace KivotosMod.Globals.Classes
             Projectile.friendly = true;
             Projectile.DamageType = DamageClass.Ranged;
             Projectile.SetUpHeldProj(ProjExtraUpdates);
+            Projectile.netImportant = true;
             ExSD();
         }
         protected virtual void ExSD() { }
@@ -87,6 +94,8 @@ namespace KivotosMod.Globals.Classes
         protected virtual void ProjAI()
         {
             UpdatePlayerState();
+            if (!Projectile.active)
+                return;
             //处理玩家手持该武器时的状态
             UpdateHeldProjectile();
             //后坐力动画
@@ -99,14 +108,13 @@ namespace KivotosMod.Globals.Classes
                 UpdateWeaponUsing();
                 if (Timer >= AttackSpeed && Projectile.IsMe())
                 {
-                    if (Owner.channel)
+                    if (Owner.channel && PrepareShot())
                     {
                         PreAttack();
                         OnAttack();
                         PostAttack();
                     }
-                    else
-                    if (Owner.controlUseTile)
+                    else if (!Owner.channel && Owner.controlUseTile && HasAlternateShot && PrepareShot())
                     {
                         PreRightAttack();
                         OnRightAttack();
@@ -120,6 +128,46 @@ namespace KivotosMod.Globals.Classes
             }
             UpdateGlobalReset();
 
+        }
+        protected virtual bool HasAlternateShot => false;
+
+        private bool PrepareShot()
+        {
+            Item item = Owner.HeldItem;
+            int weaponDamage = Owner.GetWeaponDamage(item);
+            int damage = weaponDamage;
+            _ammoProjectile = 0;
+            _shotKnockback = Owner.GetWeaponKnockback(item);
+            if (item.useAmmo != AmmoID.None && item.ModItem is StudentWeaponClass weapon)
+            {
+                weapon.FiringHeldShot = true;
+                try
+                {
+                    if (!Owner.PickAmmo(item, out _ammoProjectile, out _, out int combined, out _shotKnockback, out int ammoItem))
+                        return false;
+                    if (item.useAmmo == AmmoID.Rocket)
+                        _ammoProjectile = StudentAmmoProjectile.RocketType(ammoItem);
+                    else if (item.useAmmo == AmmoID.Gel)
+                        _ammoProjectile = 0;
+                    damage += (int)System.MathF.Round((combined - weaponDamage) * .5f);
+                }
+                finally
+                {
+                    weapon.FiringHeldShot = false;
+                }
+            }
+            Projectile.originalDamage = System.Math.Max(1, damage);
+            Projectile.CritChance = Owner.GetWeaponCrit(item);
+            return true;
+        }
+
+        protected Projectile Fire(Vector2 position, Vector2 velocity, int type, float ai0 = 0, float ai1 = 0, float ai2 = 0)
+        {
+            var shot = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), position, velocity,
+                type, Projectile.originalDamage, _shotKnockback, Projectile.owner, ai0, ai1, ai2);
+            shot.CritChance = Projectile.CritChance;
+            shot.GetGlobalProjectile<StudentAmmoProjectile>().SetAmmo(shot, _ammoProjectile, Owner.HeldItem.useAmmo);
+            return shot;
         }
         /// <summary>
         /// 在执行<see cref="OnRightAttack"/>前执行
@@ -163,7 +211,7 @@ namespace KivotosMod.Globals.Classes
         protected virtual void UpdatePlayerState()
         {
             //手持物品不对
-            if (Owner.IsHolding(OriginalItemID) && !Owner.CCed && !Owner.dead)
+            if (Owner.active && Owner.IsHolding(OriginalItemID) && !Owner.CCed && !Owner.dead)
                 Projectile.timeLeft = 2;
             else
                 Projectile.Kill();
@@ -216,6 +264,7 @@ namespace KivotosMod.Globals.Classes
             Timer = 0;
             RecoilTimer = AttackSpeed;
             Projectile.ContinuouslyUpdateDamageStats = true;
+            Projectile.netUpdate = true;
         }
         /// <summary>
         /// 武器的实际攻击效果
@@ -233,14 +282,28 @@ namespace KivotosMod.Globals.Classes
         {
             if (Projectile.IsMe())
             {
-                Projectile.rotation = Owner.ToMouseVector2().ToRotation();
-                Projectile.spriteDirection = Projectile.direction = (Main.MouseWorld.X > Owner.Center.X).ToDirectionInt();
-                Owner.ChangeDir(Projectile.direction);
-                Owner.heldProj = Projectile.whoAmI;
-                Owner.ControlPlayerArm(Projectile.rotation);
-                Projectile.Center = Owner.MountedCenter;
-                Projectile.position.Y += Owner.gfxOffY;
+                Vector2 aim = Owner.ToMouseVector2();
+                int direction = (Main.MouseWorld.X > Owner.Center.X).ToDirectionInt();
+                if (Vector2.DistanceSquared(_lastSyncedAim, aim) > 0.0001f
+                    || _lastSyncedDirection != direction)
+                {
+                    Projectile.netUpdate = true;
+                    _lastSyncedAim = aim;
+                    _lastSyncedDirection = direction;
+                }
+                // Velocity carries the aim through Terraria's standard projectile packet.
+                Projectile.velocity = aim;
             }
+
+            Projectile.rotation = Projectile.velocity.ToSafeNormalize().ToRotation();
+            Projectile.direction = (Projectile.velocity.X > 0f).ToDirectionInt();
+            Projectile.spriteDirection = Projectile.direction;
+            Owner.ChangeDir(Projectile.direction);
+            Owner.heldProj = Projectile.whoAmI;
+            Owner.ControlPlayerArm(Projectile.rotation);
+            // Every peer anchors the gun to the owner; recoil must never accumulate in world space.
+            Projectile.Center = Owner.MountedCenter;
+            Projectile.position.Y += Owner.gfxOffY;
         }
         /// <summary>
         /// 武器后坐力动画的进程控制
@@ -250,7 +313,7 @@ namespace KivotosMod.Globals.Classes
         {
             float progress = Utils.GetLerpValue(AttackSpeed, 0, RecoilTimer, true);
             float pullback;
-            float rot = (Projectile.Center - Main.MouseWorld).ToRotation() * Owner.gravDir;
+            float rot = (Projectile.rotation + Pi) * Owner.gravDir;
             if (progress > RecoilWeaponPullbackRatios)
             {
                 float pro = (1 - progress) / (1 - RecoilWeaponPullbackRatios);

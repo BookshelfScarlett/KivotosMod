@@ -15,6 +15,7 @@ namespace KivotosMod.Content.Items.Vanity.Yuuka;
 public sealed class YuukaBackHairLayer : PlayerDrawLayer
 {
     private static Asset<Texture2D>? _texture;
+    private static Asset<Texture2D> _texture2x2;
 
     public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
         => !drawInfo.drawPlayer.dead
@@ -31,6 +32,11 @@ public sealed class YuukaBackHairLayer : PlayerDrawLayer
 
     protected override void Draw(ref PlayerDrawSet drawInfo)
     {
+        if (StudentSpriteVariants.Yuuka2x2(drawInfo.drawPlayer))
+        {
+            StudentSpriteDraw.Strip(ref drawInfo, ref _texture2x2, "KivotosMod/Content/Items/Vanity/Yuuka/Yuuka2x2BackHair", head: true);
+            return;
+        }
         Player player = drawInfo.drawPlayer;
         _texture ??= ModContent.Request<Texture2D>(
             "KivotosMod/Content/Items/Vanity/Yuuka/YuukaBackHair",
@@ -61,6 +67,38 @@ public sealed class YuukaBackHairLayer : PlayerDrawLayer
     }
 }
 
+
+/// <summary>
+/// Single-frame 40x71 halo. Its visible pixels end at row 20; ignore the
+/// transparent bottom padding when positioning it above the head.
+/// </summary>
+[Autoload(Side = ModSide.Client)]
+public sealed class YuukaHaloLayer : PlayerDrawLayer
+{
+    private static Asset<Texture2D>? _halo;
+    private static Asset<Texture2D> _halo2x2;
+
+    public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
+        => !drawInfo.drawPlayer.dead
+           && !drawInfo.drawPlayer.ghost
+           && !drawInfo.drawPlayer.invis
+           && YuukaVanitySet.HeadVisible(drawInfo.drawPlayer);
+
+    // Draw above Yuuka's custom head/front hair, rather than underneath it.
+    public override Position GetDefaultPosition()
+        => new AfterParent(PlayerDrawLayers.Head);
+
+    public override bool IsHeadLayer => true;
+
+    protected override void Draw(ref PlayerDrawSet drawInfo)
+    {
+        if (StudentSpriteVariants.Yuuka2x2(drawInfo.drawPlayer))
+            StudentSpriteDraw.Halo(ref drawInfo, ref _halo2x2, "KivotosMod/Content/Items/Vanity/Yuuka/Yuuka2x2Halo", 2, 15);
+        else
+            StudentSpriteDraw.Halo(ref drawInfo, ref _halo, "KivotosMod/Content/Items/Vanity/Yuuka/YuukaHalo", 6, 20);
+    }
+}
+
 /// <summary>
 /// Draws the supplied legacy 40x1120 torso and coat sheets immediately before Terraria's
 /// native composite-body layer. The native YuukaBody_Body texture contains the supplied
@@ -73,7 +111,7 @@ public sealed class YuukaBodyBaseLayer : PlayerDrawLayer
     private static Asset<Texture2D>? _coat;
 
     public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
-        => !drawInfo.drawPlayer.dead
+        => !StudentSpriteVariants.YuukaBody2x2(drawInfo.drawPlayer) && !drawInfo.drawPlayer.dead
            && !drawInfo.drawPlayer.ghost
            && YuukaVanitySet.BodyVisible(drawInfo.drawPlayer);
 
@@ -120,4 +158,16 @@ public sealed class YuukaBodyBaseLayer : PlayerDrawLayer
 
         drawInfo.DrawDataCache.Add(data);
     }
+}
+
+[Autoload(Side = ModSide.Client)]
+public sealed class Yuuka2x2CoatLayer : PlayerDrawLayer
+{
+    private static Asset<Texture2D> _texture;
+    public override bool GetDefaultVisibility(PlayerDrawSet info)
+        => StudentSpriteVariants.YuukaBody2x2(info.drawPlayer) && !info.drawPlayer.dead && !info.drawPlayer.ghost
+            && YuukaVanitySet.BodyVisible(info.drawPlayer);
+    public override Position GetDefaultPosition() => new Between(PlayerDrawLayers.Head, PlayerDrawLayers.ArmOverItem);
+    protected override void Draw(ref PlayerDrawSet info) => StudentSpriteDraw.Strip(ref info, ref _texture,
+        "KivotosMod/Content/Items/Vanity/Yuuka/Yuuka2x2Coat", legs: true);
 }

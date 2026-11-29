@@ -20,17 +20,9 @@ namespace KivotosMod.Content.Projs.Ranged.StudentWeapons.Gehenna
         public override float RecoilWeaponPullbackRatios => base.RecoilWeaponPullbackRatios;
         protected override void UpdateHeldProjectile()
         {
-            if (Projectile.IsMe())
-            {
-                Projectile.rotation = Owner.ToMouseVector2().ToRotation();
-                Projectile.spriteDirection = Projectile.direction = (Main.MouseWorld.X > Owner.Center.X).ToDirectionInt();
-                Owner.ChangeDir(Projectile.direction);
-                Owner.heldProj = Projectile.whoAmI;
-                float offset = Owner.direction > 0 ? PiOver4 : -PiOver4;
-                Owner.ControlPlayerArm(Projectile.rotation + offset);
-                Projectile.Center = Owner.MountedCenter;
-                Projectile.position.Y += Owner.gfxOffY;
-            }
+            base.UpdateHeldProjectile();
+            float offset = Owner.direction > 0 ? PiOver4 : -PiOver4;
+            Owner.ControlPlayerArm(Projectile.rotation + offset);
         }
         protected override void UpdateWeaponUsing()
         {
@@ -46,7 +38,7 @@ namespace KivotosMod.Content.Projs.Ranged.StudentWeapons.Gehenna
             for (int i = 0; i < 3; i++)
             {
                 Vector2 randomVelocity = dir.RotatedByRandom(randRot) * Main.rand.NextFloat(0.88f, 1.12f);
-                Projectile proj = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), pos, randomVelocity * 16f, ProjectileType<MeguWeaponFlame>(), Projectile.originalDamage, Projectile.knockBack, Projectile.owner);
+                Projectile proj = Fire(pos, randomVelocity * 16f, ProjectileType<MeguWeaponFlame>());
             }
 
         }
