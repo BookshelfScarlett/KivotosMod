@@ -53,14 +53,39 @@ public enum TabletStudentId : byte
     MeguSauna2x2 = 40,
     MeguSaunaSmile2x2 = 41,
 
+    // Append new outfit IDs: existing character saves and network values stay stable.
+    Arisu = 42,
+    Kei = 43,
+    Ako = 44,
+    Yuzu = 45,
+    Arisu2x2 = 46,
+    Kisaki2x2 = 47,
+    Koharu2x2 = 48,
+    Midori2x2 = 49,
+    Momoi2x2 = 50,
+    Kokona2x2 = 51,
+    // Retired appearance IDs 52–55 and 60–61 remain reserved for saved characters.
+    ArisuMaid2x2 = 52,
+    MidoriMaid2x2 = 53,
+    MomoiMaid2x2 = 54,
+    YuzuMaid2x2 = 55,
+    ShirokoFirstYear2x2 = 56,
+    HoshinoSwimsuit2x2 = 57,
+    HoshinoSwimsuitCoat2x2 = 58,
+    AzusaSwimsuit2x2 = 59,
+    MikaAtlas2x2 = 60,
+    MikaAtlasHeadTwo2x2 = 61,
+    SeiaAtlas2x2 = 62,
+    HoshinoAtlas2x2 = 63,
+
 
 }
 
 public sealed class TabletStudentInfo
 {
     public TabletStudentId Id { get; }
-    public string DisplayName { get; }
-    public string GivenName { get; }
+    public string DisplayName => KText.Get("Student." + Id);
+    public string GivenName => KText.Get("Card." + Id);
     public string FactionName { get; }
     public int LegacyFactionFrame { get; }
     public int AttackTypeFrame { get; }
@@ -80,8 +105,6 @@ public sealed class TabletStudentInfo
 
     public TabletStudentInfo(
         TabletStudentId id,
-        string displayName,
-        string givenName,
         string factionName,
         int legacyFactionFrame,
         int attackTypeFrame,
@@ -100,8 +123,6 @@ public sealed class TabletStudentInfo
         Microsoft.Xna.Framework.Vector2? haloOffset = null)
     {
         Id = id;
-        DisplayName = displayName;
-        GivenName = givenName;
         FactionName = factionName;
         LegacyFactionFrame = legacyFactionFrame;
         AttackTypeFrame = attackTypeFrame;
@@ -129,7 +150,7 @@ public static class TabletStudentCatalog
         // Role frames:   0 None, 1 Tank, 2 Dealer, 3 Healer, 4 Support, 5 Tactical.
         // Legacy faction frame numbers are used only to select the supplied tile-background art.
         new(
-            TabletStudentId.Yuuka, "Yuuka Hayase", "Yuuka", "Millennium", 7, 1, 1,
+            TabletStudentId.Yuuka, "Millennium", 7, 1, 1,
             "KivotosMod/Assets/Tablet/Students/Yuuka/Thumbnail",
             true,
             "KivotosMod/Assets/Tablet/Students/Yuuka/Portrait/Base",
@@ -143,7 +164,7 @@ public static class TabletStudentCatalog
             new Microsoft.Xna.Framework.Vector2(-16f, -99f)),
 
         new(
-            TabletStudentId.Hoshino, "Hoshino Takanashi", "Hoshino", "Abydos", 5, 1, 1,
+            TabletStudentId.Hoshino, "Abydos", 5, 1, 1,
             "KivotosMod/Assets/Tablet/Students/Hoshino/Thumbnail",
             true,
             "KivotosMod/Assets/Tablet/Students/Hoshino/Portrait/Base",
@@ -157,7 +178,7 @@ public static class TabletStudentCatalog
             new Microsoft.Xna.Framework.Vector2(-5f, -103f)),
 
         new(
-            TabletStudentId.Shiroko, "Shiroko Sunaookami", "Shiroko", "Abydos", 5, 1, 2,
+            TabletStudentId.Shiroko, "Abydos", 5, 1, 2,
             "KivotosMod/Assets/Tablet/Students/Shiroko/Thumbnail",
             true,
             "KivotosMod/Assets/Tablet/Students/Shiroko/Portrait/Base",
@@ -171,7 +192,7 @@ public static class TabletStudentCatalog
             new Microsoft.Xna.Framework.Vector2(0f, -97f)),
 
         new(
-            TabletStudentId.Hina, "Hina Sorasaki", "Hina", "Gehenna", 7, 1, 2,
+            TabletStudentId.Hina, "Gehenna", 7, 1, 2,
             "KivotosMod/Assets/Tablet/Students/Yuuka/Thumbnail",
             true,
             "KivotosMod/Assets/Tablet/Students/Yuuka/Portrait/Base",
@@ -186,66 +207,99 @@ public static class TabletStudentCatalog
 
         // Only player-format artwork was supplied for Noa. The Formation card
         // displays a sprite-derived thumbnail until full portrait assets arrive.
-        new(TabletStudentId.Noa, "诺亚", "诺亚", "Millennium", 7, 3, 4,
+        new(TabletStudentId.Noa, "Millennium", 7, 3, 4,
             "KivotosMod/Assets/Tablet/Students/Noa/Thumbnail"),
 
-        new(TabletStudentId.Ibuki, "伊吹", "伊吹", "Gehenna", 7, 1, 4,
+        new(TabletStudentId.Ibuki, "Gehenna", 7, 1, 4,
             "KivotosMod/Assets/Tablet/Students/Ibuki/Thumbnail"),
-        new(TabletStudentId.Iroha, "伊吕波", "伊吕波", "Gehenna", 7, 1, 4,
+        new(TabletStudentId.Iroha, "Gehenna", 7, 1, 4,
             "KivotosMod/Assets/Tablet/Students/Iroha/Thumbnail"),
-        new(TabletStudentId.Hikari, "小光", "小光", "Highlander", 4, 1, 2,
+        new(TabletStudentId.Hikari, "Highlander", 4, 1, 2,
             "KivotosMod/Assets/Tablet/Students/Hikari/Thumbnail"),
-        new(TabletStudentId.Mika, "未花", "未花", "Trinity", 8, 2, 2,
+        new(TabletStudentId.Mika, "Trinity", 8, 2, 2,
             "KivotosMod/Assets/Tablet/Students/Mika/Thumbnail"),
 
-        new(TabletStudentId.Haruka, "春香", "春香", "Gehenna", 7, 1, 1,
+        new(TabletStudentId.Haruka, "Gehenna", 7, 1, 1,
             "KivotosMod/Assets/Tablet/Students/Haruka/Thumbnail"),
-        new(TabletStudentId.Kayoko, "佳代子", "佳代子", "Gehenna", 7, 1, 4,
+        new(TabletStudentId.Kayoko, "Gehenna", 7, 1, 4,
             "KivotosMod/Assets/Tablet/Students/Kayoko/Thumbnail"),
-        new(TabletStudentId.Mutsuki, "睦月", "睦月", "Gehenna", 7, 1, 2,
+        new(TabletStudentId.Mutsuki, "Gehenna", 7, 1, 2,
             "KivotosMod/Assets/Tablet/Students/Mutsuki/Thumbnail"),
-        new(TabletStudentId.Nozomi, "小望", "小望", "Highlander", 4, 1, 2,
+        new(TabletStudentId.Nozomi, "Highlander", 4, 1, 2,
             "KivotosMod/Assets/Tablet/Students/Nozomi/Thumbnail"),
-        new(TabletStudentId.Nagisa, "渚", "渚", "Trinity", 8, 0, 0,
+        new(TabletStudentId.Nagisa, "Trinity", 8, 0, 0,
             "KivotosMod/Assets/Tablet/Students/Nagisa/Thumbnail"),
-        new(TabletStudentId.Seia, "圣娅", "圣娅", "Trinity", 8, 0, 0,
+        new(TabletStudentId.Seia, "Trinity", 8, 0, 0,
             "KivotosMod/Assets/Tablet/Students/Seia/Thumbnail"),
 
-        new(TabletStudentId.Mika2x2, "未花 · 2×2", "未花 2×2", "Trinity", 7, 0, 0,
+        new(TabletStudentId.Mika2x2, "Trinity", 7, 0, 0,
             "KivotosMod/Assets/Tablet/Students/Mika/Thumbnail2x2"),
-        new(TabletStudentId.Yuuka2x2, "优香 · 2×2", "优香 2×2", "Millennium", 7, 0, 0,
+        new(TabletStudentId.Yuuka2x2, "Millennium", 7, 0, 0,
             "KivotosMod/Assets/Tablet/Students/Yuuka/Thumbnail2x2"),
-        new(TabletStudentId.Ibuki2x2, "伊吹 · 2×2", "伊吹 2×2", "Gehenna", 7, 0, 0,
+        new(TabletStudentId.Ibuki2x2, "Gehenna", 7, 0, 0,
             "KivotosMod/Assets/Tablet/Students/Ibuki/Thumbnail2x2"),
-        new(TabletStudentId.Iroha2x2, "伊吕波 · 2×2", "伊吕波 2×2", "Gehenna", 7, 0, 0,
+        new(TabletStudentId.Iroha2x2, "Gehenna", 7, 0, 0,
             "KivotosMod/Assets/Tablet/Students/Iroha/Thumbnail2x2"),
-        new(TabletStudentId.Hikari2x2, "小光 · 2×2", "小光 2×2", "Highlander", 7, 0, 0,
+        new(TabletStudentId.Hikari2x2, "Highlander", 7, 0, 0,
             "KivotosMod/Assets/Tablet/Students/Hikari/Thumbnail2x2"),
 
-        new(TabletStudentId.Himari2x2, "日鞠 · 2×2", "日鞠 2×2", "Millennium", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackHimari2x2Thumbnail"),
-        new(TabletStudentId.Ako2x2, "亚子 · 2×2", "亚子 2×2", "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackAko2x2Thumbnail"),
-        new(TabletStudentId.Mutsuki2x2, "睦月 · 2×2", "睦月 2×2", "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackMutsuki2x2Thumbnail"),
-        new(TabletStudentId.GehennaStudent2x2, "格黑娜学生 · 2×2", "格黑娜学生 2×2", "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackGehennaStudent2x2Thumbnail"),
-        new(TabletStudentId.Haruka2x2, "春香 · 2×2", "春香 2×2", "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackHaruka2x2Thumbnail"),
-        new(TabletStudentId.Nonomi2x2, "野乃美 · 2×2", "野乃美 2×2", "Abydos", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackNonomi2x2Thumbnail"),
-        new(TabletStudentId.Serika2x2, "芹香 · 2×2", "芹香 2×2", "Abydos", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackSerika2x2Thumbnail"),
-        new(TabletStudentId.Koyuki2x2, "小雪 · 2×2", "小雪 2×2", "Millennium", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackKoyuki2x2Thumbnail"),
-        new(TabletStudentId.Kayoko2x2, "佳代子 · 2×2", "佳代子 2×2", "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackKayoko2x2Thumbnail"),
-        new(TabletStudentId.Aru2x2, "阿露 · 2×2", "阿露 2×2", "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackAru2x2Thumbnail"),
-        new(TabletStudentId.Megu2x2, "惠 · 2×2", "惠 2×2", "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackMegu2x2Thumbnail"),
-        new(TabletStudentId.Hina2x2, "日奈 · 2×2", "日奈 2×2", "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackHina2x2Thumbnail"),
-        new(TabletStudentId.Shiroko2x2, "白子 · 2×2", "白子 2×2", "Abydos", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackShiroko2x2Thumbnail"),
-        new(TabletStudentId.Nozomi2x2, "小望 · 2×2", "小望 2×2", "Highlander", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackNozomi2x2Thumbnail"),
-        new(TabletStudentId.Hoshino2x2, "星野 · 2×2", "星野 2×2", "Abydos", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackHoshino2x2Thumbnail"),
-        new(TabletStudentId.Noa2x2, "诺亚 · 2×2", "诺亚 2×2", "Millennium", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackNoa2x2Thumbnail"),
-        new(TabletStudentId.Akari2x2, "明里 · 2×2", "明里 2×2", "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackAkari2x2Thumbnail"),
-        new(TabletStudentId.MeguSauna2x2, "惠·桑拿 · 2×2", "惠·桑拿 2×2", "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackMeguSauna2x2Thumbnail"),
-        new(TabletStudentId.Arona, "Arona", "Arona", "Schale", 3, 0, 0,
+        new(TabletStudentId.Himari2x2, "Millennium", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackHimari2x2Thumbnail"),
+        new(TabletStudentId.Ako2x2, "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackAko2x2Thumbnail"),
+        new(TabletStudentId.Mutsuki2x2, "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackMutsuki2x2Thumbnail"),
+        new(TabletStudentId.GehennaStudent2x2, "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackGehennaStudent2x2Thumbnail"),
+        new(TabletStudentId.Haruka2x2, "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackHaruka2x2Thumbnail"),
+        new(TabletStudentId.Nonomi2x2, "Abydos", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackNonomi2x2Thumbnail"),
+        new(TabletStudentId.Serika2x2, "Abydos", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackSerika2x2Thumbnail"),
+        new(TabletStudentId.Koyuki2x2, "Millennium", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackKoyuki2x2Thumbnail"),
+        new(TabletStudentId.Kayoko2x2, "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackKayoko2x2Thumbnail"),
+        new(TabletStudentId.Aru2x2, "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackAru2x2Thumbnail"),
+        new(TabletStudentId.Megu2x2, "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackMegu2x2Thumbnail"),
+        new(TabletStudentId.Hina2x2, "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackHina2x2Thumbnail"),
+        new(TabletStudentId.Shiroko2x2, "Abydos", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackShiroko2x2Thumbnail"),
+        new(TabletStudentId.Nozomi2x2, "Highlander", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackNozomi2x2Thumbnail"),
+        new(TabletStudentId.Hoshino2x2, "Abydos", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackHoshino2x2Thumbnail"),
+        new(TabletStudentId.Noa2x2, "Millennium", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackNoa2x2Thumbnail"),
+        new(TabletStudentId.Akari2x2, "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackAkari2x2Thumbnail"),
+        new(TabletStudentId.MeguSauna2x2, "Gehenna", 7, 0, 0, "KivotosMod/Content/Items/Vanity/NpcSpritePack/PackMeguSauna2x2Thumbnail"),
+        new(TabletStudentId.Arona, "Schale", 3, 0, 0,
             "KivotosMod/Assets/Tablet/Students/Arona/Thumbnail"),
-        new(TabletStudentId.Sora, "Sora", "Sora", "Angel 24", 4, 0, 0,
+        new(TabletStudentId.Sora, "Angel 24", 4, 0, 0,
             "KivotosMod/Assets/Tablet/Students/Sora/Thumbnail"),
-        new(TabletStudentId.Plana, "Plana", "Plana", "Schale", 3, 0, 0,
+        new(TabletStudentId.Plana, "Schale", 3, 0, 0,
             "KivotosMod/Assets/Tablet/Students/Plana/Thumbnail"),
+
+        new(TabletStudentId.Arisu, "Millennium", 7, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitArisuThumbnail"),
+        new(TabletStudentId.Kei, "Millennium", 7, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitKeiThumbnail"),
+        new(TabletStudentId.Ako, "Gehenna", 7, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitAkoThumbnail"),
+        new(TabletStudentId.Yuzu, "Millennium", 7, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitYuzuThumbnail"),
+        new(TabletStudentId.Arisu2x2, "Millennium", 7, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitArisu2x2Thumbnail"),
+        new(TabletStudentId.Kisaki2x2, "Shanhaijing", 0, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitKisaki2x2Thumbnail"),
+        new(TabletStudentId.Koharu2x2, "Trinity", 8, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitKoharu2x2Thumbnail"),
+        new(TabletStudentId.Midori2x2, "Millennium", 7, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitMidori2x2Thumbnail"),
+        new(TabletStudentId.Momoi2x2, "Millennium", 7, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitMomoi2x2Thumbnail"),
+        new(TabletStudentId.Kokona2x2, "Shanhaijing", 0, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitKokona2x2Thumbnail"),
+        new(TabletStudentId.ShirokoFirstYear2x2, "Abydos", 5, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitShirokoFirstYear2x2Thumbnail"),
+        new(TabletStudentId.HoshinoSwimsuit2x2, "Abydos", 5, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitHoshinoSwimsuit2x2Thumbnail"),
+        new(TabletStudentId.HoshinoSwimsuitCoat2x2, "Abydos", 5, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitHoshinoSwimsuitCoat2x2Thumbnail"),
+        new(TabletStudentId.AzusaSwimsuit2x2, "Trinity", 8, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitAzusaSwimsuit2x2Thumbnail"),
+        new(TabletStudentId.SeiaAtlas2x2, "Trinity", 8, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitSeiaAtlas2x2Thumbnail"),
+        new(TabletStudentId.HoshinoAtlas2x2, "Abydos", 5, 0, 0,
+            "KivotosMod/Content/Items/Vanity/StudentOutfitPack/OutfitHoshinoAtlas2x2Thumbnail"),
     };
 
     // Unit Formation is a player-appearance picker, not the HOME companion roster.
@@ -291,6 +345,22 @@ public static class TabletStudentCatalog
         Get(TabletStudentId.Noa2x2),
         Get(TabletStudentId.Akari2x2),
         Get(TabletStudentId.MeguSauna2x2),
+        Get(TabletStudentId.Arisu),
+        Get(TabletStudentId.Kei),
+        Get(TabletStudentId.Ako),
+        Get(TabletStudentId.Yuzu),
+        Get(TabletStudentId.Arisu2x2),
+        Get(TabletStudentId.Kisaki2x2),
+        Get(TabletStudentId.Koharu2x2),
+        Get(TabletStudentId.Midori2x2),
+        Get(TabletStudentId.Momoi2x2),
+        Get(TabletStudentId.Kokona2x2),
+        Get(TabletStudentId.ShirokoFirstYear2x2),
+        Get(TabletStudentId.HoshinoSwimsuit2x2),
+        Get(TabletStudentId.HoshinoSwimsuitCoat2x2),
+        Get(TabletStudentId.AzusaSwimsuit2x2),
+        Get(TabletStudentId.SeiaAtlas2x2),
+        Get(TabletStudentId.HoshinoAtlas2x2),
 
 
     };
@@ -313,6 +383,16 @@ public static class TabletStudentCatalog
                 return i;
         return 0;
     }
+
+    internal static TabletStudentId MigrateOutfit(TabletStudentId id) => id switch
+    {
+        TabletStudentId.ArisuMaid2x2 => TabletStudentId.Arisu2x2,
+        TabletStudentId.MidoriMaid2x2 => TabletStudentId.Midori2x2,
+        TabletStudentId.MomoiMaid2x2 => TabletStudentId.Momoi2x2,
+        TabletStudentId.YuzuMaid2x2 => TabletStudentId.Yuzu,
+        TabletStudentId.MikaAtlas2x2 or TabletStudentId.MikaAtlasHeadTwo2x2 => TabletStudentId.Mika2x2,
+        _ => id
+    };
 
     public static int FormationIndexOf(TabletStudentId id)
     {

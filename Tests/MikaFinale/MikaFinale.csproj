@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Content/Skills/BlackHole/MikaExState.cs" Link="MikaExState.cs" />
+    <Compile Include="../../Content/Skills/BlackHole/MikaMp4Reader.cs" Link="MikaMp4Reader.cs" />
+  </ItemGroup>
+</Project>

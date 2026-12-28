@@ -1,4 +1,4 @@
-﻿using KivotosMod.Globals.Configs;
+using KivotosMod.Globals.Configs;
 using KivotosMod.Globals.Graphics;
 using System;
 using System.Collections.Generic;
@@ -105,6 +105,9 @@ namespace KivotosMod.Cores.ScreenEffect
         {
             ClearWorld();
         }
+        internal static float ScaleDarkness(float amount) =>
+            MathHelper.Clamp(amount * (KivotosClientConfig.Instance?.ScreenDarkStrength ?? 1f), 0, 1);
+
         public static void DrawScreenDarkness(On_Main.orig_DrawBackground orig, Main self)
         {
             orig(self);
@@ -127,7 +130,7 @@ namespace KivotosMod.Cores.ScreenEffect
             Vector2 pos = new Vector2(Main.screenWidth / 2f, Main.screenHeight / 2f);
             Rectangle rec = Utils.CenteredRectangle(pos, new Vector2(Main.screenWidth, Main.screenHeight));
             Texture2D tex = TextureAssets.MagicPixel.Value;
-            darkRatio *= KivotosClientConfig.Instance.ScreenDarkStrength;
+            darkRatio = ScaleDarkness(darkRatio);
             Main.spriteBatch.Draw(tex, pos, rec, Color.Lerp(Color.DarkGray, Color.Black, 0.95f) with { A = 250 } * darkRatio, 0, tex.Size() / 2, new Vector2(Main.screenWidth, Main.screenHeight / 2), 0, 0);
         }
         //public static ScreenDarknessInfo AddScreenDarkness(float maxStrength, int inTime, int holdTime, int outTime, Func<float, float> easeIn = null, Func<float, float> easeOut = null, Func<bool> holdCondition = null)

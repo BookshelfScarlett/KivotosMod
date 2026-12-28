@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Text.Json;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -53,7 +52,7 @@ internal sealed class MikaShatter : IDisposable
     private readonly Effect _effect;
     private readonly Piece[] _sort;
     private readonly VertexPositionColorTexture[] _vertices;
-    private Texture2D _capture;
+    private RenderTarget2D _capture;
     private bool _hasCapture;
     internal RenderTarget2D Composite { get; private set; }
     internal static Physics Defaults { get; private set; }
@@ -85,26 +84,19 @@ internal sealed class MikaShatter : IDisposable
         }
     }
 
-    internal void Capture()
+    // Capture once, directly on the GPU. Filtered scenes render their last pass here,
+    // while direct drawing (including Retro) starts with this target already bound.
+    internal RenderTarget2D CaptureTarget => _capture;
+    internal bool PresentCapture(SpriteBatch batch)
     {
-        if(_hasCapture)return;
-        var present=_device.PresentationParameters;
-        int width=present.BackBufferWidth,height=present.BackBufferHeight,count=width*height;
-        Color[] pixels=ArrayPool<Color>.Shared.Rent(count);
-        try
-        {
-            _device.GetBackBufferData(null,pixels,0,count);
-            SetCapture(width,height,pixels,count);
-        }
-        finally{ArrayPool<Color>.Shared.Return(pixels);}
-    }
-
-    internal void SetCapture(int width,int height,Color[] pixels,int count)
-    {
-        ClearCapture();
-        PrepareCapture(width,height);
-        _capture.SetData(pixels,0,count);
-        _hasCapture=true;
+        var targets = _device.GetRenderTargets();
+        if (targets.Length != 1 || targets[0].RenderTarget != _capture) return false;
+        _device.SetRenderTarget(null);
+        batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp,
+            DepthStencilState.None, RasterizerState.CullNone);
+        try { batch.Draw(_capture, _device.Viewport.Bounds, Color.White); }
+        finally { batch.End(); _device.Textures[0] = null; }
+        return _hasCapture = true;
     }
     internal void ClearCapture()=>_hasCapture=false;
 
@@ -113,7 +105,8 @@ internal sealed class MikaShatter : IDisposable
         if(!_hasCapture && (_capture?.Width!=width || _capture.Height!=height))
         {
             _capture?.Dispose();
-            _capture=new Texture2D(_device,width,height);
+            _capture=new RenderTarget2D(_device,width,height,false,SurfaceFormat.Color,
+                DepthFormat.None,0,RenderTargetUsage.PreserveContents);
         }
         PrepareTarget(width,height);
     }

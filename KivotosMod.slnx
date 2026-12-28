@@ -1,3 +1,7 @@
 <Solution>
   <Project Path="KivotosMod.csproj" />
+  <Folder Name="/Tests/">
+    <Project Path="Tests/MeteorRain/MeteorRain.csproj" />
+    <Project Path="Tests/MikaFinale/MikaFinale.csproj" />
+  </Folder>
 </Solution>

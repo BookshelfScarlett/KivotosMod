@@ -94,7 +94,7 @@ namespace KivotosMod.Globals.Methods
             }
             catch
             {
-                return baseTextValue + "格式化出错";
+                return baseTextValue + " " + KText.Get("Dev.FormatError");
             }
         }
         public static string ToPercent(this float value)

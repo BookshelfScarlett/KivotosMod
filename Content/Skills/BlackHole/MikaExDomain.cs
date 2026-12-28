@@ -10,11 +10,12 @@ using Terraria.ModLoader;
 
 namespace KivotosMod.Content.Skills.BlackHole;
 
-public sealed class MikaExDomain : ModSystem
+public sealed partial class MikaExDomain : ModSystem
 {
     internal const float Radius = 500 * 16f;
     private const byte Snapshot = 0, Charge = 1, Spark = 2, Dps = 3;
     internal static MikaExState State { get; } = new();
+    internal static MikaTerrainMode Terrain { get; private set; }
     internal static int Owner { get; private set; } = -1;
     internal static int Serial { get; private set; }
     internal static int ResonanceSeed { get; private set; }
@@ -25,16 +26,16 @@ public sealed class MikaExDomain : ModSystem
     internal static Vector2 OpeningCenter { get; private set; }
     private static bool _openingAborted;
     private static float _damageScale=1;
-    private static int _fallCount;
+    private static readonly List<MikaStarWave> Waves = new();
     private static readonly Dictionary<(int Player, int Projectile, int Target), ulong> MikaHits = new();
 
-    internal static bool InRange(Player player) => Active && Main.player[Owner].active &&
-        player.active && !player.dead && !player.ghost &&
-        Within(Main.player[Owner].Center, player.Center, Radius);
+    internal static bool InRange(Player player) => Active && player.active && !player.dead && !player.ghost &&
+        (State.Final ? Protected(player) : Main.player[Owner].active && Within(Main.player[Owner].Center, player.Center, Radius));
     internal static bool Within(Vector2 center, Vector2 point, float radius) =>
         Vector2.DistanceSquared(center, point) <= radius * radius;
     internal static bool VisualRange(Player player,Vector2 location) =>
-        Active && Main.player[Owner].active && player.active && Within(Main.player[Owner].Center, location, Radius);
+        Active && player.active && (State.Final ? Within(FinalCenter, location, Radius) :
+            Main.player[Owner].active && Within(Main.player[Owner].Center, location, Radius));
 
     public override void OnWorldLoad() => Reset();
     public override void OnWorldUnload() => Reset();
@@ -43,7 +44,10 @@ public sealed class MikaExDomain : ModSystem
         Owner = -1;
         OpeningTick=-1;
         _openingAborted=false;
-        Serial = ResonanceSeed = _fallCount = 0;
+        ClearReturn();
+        Serial = ResonanceSeed = 0;
+        Waves.Clear();
+        ClearParticipants();
         State.Clear();
         MikaHits.Clear();
         MikaDomainStars.Reset();
@@ -52,7 +56,7 @@ public sealed class MikaExDomain : ModSystem
     internal static float DamageScale => KivotosClientConfig.Instance?.StudentWeaponDamageMultiplier ?? 1;
     internal static void SetDamageScale(float value)=>_damageScale=float.IsFinite(value)?Math.Clamp(value,.3f,20f):1;
 
-    internal static void Press(Player player,MikaVisualSettings visual,float damageScale,bool debug=false)
+    internal static void Press(Player player,MikaVisualSettings visual,float damageScale,bool debug=false,bool shortMovie=false, MikaTerrainMode terrain = MikaTerrainMode.SwallowAll)
     {
         if (Active)
         {
@@ -65,8 +69,11 @@ public sealed class MikaExDomain : ModSystem
         }
         if(Occupied)return;
         var ex = player.GetModPlayer<MikaExPlayer>();
-        if (!debug && (!ex.Equipped || ex.Charge != MikaExState.MaxCharge)) return;
+        if (!debug && (!ex.Equipped || !ex.Charging || ex.Charge != ex.Rules.Limit)) return;
+        if (Main.netMode == NetmodeID.SinglePlayer) terrain = KivotosClientConfig.Instance?.MikaDomainTerrain ?? terrain;
+        Terrain = Enum.IsDefined(terrain) ? terrain : MikaTerrainMode.SwallowAll;
         Owner = player.whoAmI;
+        State.Short = shortMovie;
         OpeningTick=0;
         OpeningCenter=player.Center;
         _openingAborted=false;
@@ -74,7 +81,7 @@ public sealed class MikaExDomain : ModSystem
         Visual = visual;
         Serial++;
         MikaDomainStars.Reset();
-        ex.Charge=MikaExState.MaxCharge;
+        ex.Charge=ex.Rules.Limit;
         Sync();
     }
 
@@ -91,24 +98,37 @@ public sealed class MikaExDomain : ModSystem
             StartResonance();
     }
 
+    internal static bool CanUseBanana(Player player) => Active && !State.Final && Owner == player.whoAmI &&
+        player.active && !player.dead && !player.ghost;
+
+    internal static void UseBanana(Player player, int serial)
+    {
+        if (serial != Serial || !CanUseBanana(player) || player.HeldItem.ModItem is not MikaDomainBanana) return;
+        if (State.UseBanana()) Sync();
+    }
+
     internal static void UseScatterSword(Player player)
     {
-        if (!Active || Owner != player.whoAmI || State.ResonanceTime >= 0 ||
+        if (!Active || State.Final || Owner != player.whoAmI || State.ResonanceTime >= 0 ||
             player.HeldItem.ModItem is not MikaDomainScatterSword) return;
-        if (MikaDomainStars.ScheduleSharedScatter(State.DomainTime+MikaExState.ScatterTick,restart:false))
+        if (MikaDomainStars.ScheduleSharedScatter(State.EffectTime+MikaExState.ScatterTick,restart:false))
             Sync();
     }
 
     private static void StartResonance()
     {
         ResonanceSeed = Main.rand.Next();
-        _fallCount = MikaDomainStars.ActiveCount;
-        MikaDomainStars.ScheduleSharedScatter(State.DomainTime + MikaExState.ScatterTick);
+        int count = MikaDomainStars.ActiveCount;
+        if (count > 0) Waves.Add(new MikaStarWave(State.EffectTime + MikaExState.StarfallTick, count));
+        MikaDomainStars.ScheduleSharedScatter(State.EffectTime + MikaExState.ScatterTick);
         Sync();
     }
 
     private static void Stop()
     {
+        ReturnEntities();
+        Waves.Clear();
+        ClearParticipants();
         State.Clear();
         Owner = -1;
         OpeningTick=-1;
@@ -117,6 +137,18 @@ public sealed class MikaExDomain : ModSystem
     }
 
     public override void PostUpdateEverything()
+    {
+        AdvanceDomain();
+        // The renderer must see the same tick as the domain when gathering starts
+        // and when starlight replaces it. ModSystem registration order can vary.
+        if (!Main.dedServ)
+        {
+            UpdateAnimationFrames();
+            ModContent.GetInstance<BlackHolePreviewSystem>().UpdateVisuals();
+        }
+    }
+
+    private static void AdvanceDomain()
     {
         if (Main.netMode != NetmodeID.MultiplayerClient && Main.GameUpdateCount % 120 == 0 && MikaHits.Count != 0)
         {
@@ -129,7 +161,12 @@ public sealed class MikaExDomain : ModSystem
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
             if(OpeningTick>=0)OpeningTick=Math.Min(OpeningTick+1,MikaExState.OpeningEnd);
-            if(Active)State.DomainTime++;
+            if (Active)
+            {
+                // Wait for the server to release frozen participants. Rain starts earlier.
+                if (!State.Final || State.MovieTick != State.Movie.Release - 1) State.DomainTime++;
+                if (State.Final && State.Waiting && State.FinalTick >= MikaExState.StarTimeout) State.Continue();
+            }
             return;
         }
         Player host = Main.player[Owner];
@@ -142,6 +179,7 @@ public sealed class MikaExDomain : ModSystem
             {
                 State.Charge=MikaExState.MaxCharge;
                 State.Press();
+                CaptureEntry(host);
                 foreach(Player member in Main.ActivePlayers)
                     member.GetModPlayer<MikaExPlayer>().Charge=0;
                 Sync();
@@ -155,16 +193,28 @@ public sealed class MikaExDomain : ModSystem
             }
         }
         if (!Active) return;
-        if (!host.active || host.dead || host.ghost)
+        if (!host.active || (!State.Final || State.Protected) && (host.dead || host.ghost))
         {
             Stop();
             return;
         }
+        TrackBoundary(host);
         int oldStart = State.ResonanceStart;
+        bool wasFinal = State.Final;
         State.Advance();
         if (!State.Active)
         {
             Stop();
+            return;
+        }
+        for (int i = Waves.Count - 1; i >= 0; i--)
+        {
+            if (Waves[i].Advance(State.EffectTime)) SpawnStarfall(host);
+            if (Waves[i].Remaining <= 0) Waves.RemoveAt(i);
+        }
+        if (State.Final)
+        {
+            UpdateFinale(host, !wasFinal);
             return;
         }
         bool started = State.ResonanceStart != oldStart && State.ResonanceStart >= 0;
@@ -177,28 +227,33 @@ public sealed class MikaExDomain : ModSystem
             int damage = State.DamageAt(tick);
             if (damage > 0) StrikeArea(host, host.Center, Radius, damage, vary: true);
         }
-        if (tick == MikaExState.StarfallTick) SpawnStarfall(host);
-        bool starsChanged = MikaDomainStars.AdvanceShared(State.DomainTime);
+        bool starsChanged = MikaDomainStars.AdvanceShared(State.EffectTime);
         if (!started && (starsChanged || State.DomainTime % 120 == 0 || oldStart != State.ResonanceStart))
             Sync();
     }
 
+    internal static void SyncCharge(MikaExPlayer ex)
+    {
+        if (Main.netMode != NetmodeID.Server) return;
+        var packet = Packet(Charge);
+        packet.Write(ex.Charge);
+        ex.Rules.Write(packet);
+        packet.Send(ex.Player.whoAmI);
+    }
+
     internal static void RecordHit(Player player, NPC target, bool mika)
     {
+        if (State.Final) return;
         if (!Active)
         {
             if(Occupied && player.whoAmI==Owner)return;
             if (!mika) return;
             var ex = player.GetModPlayer<MikaExPlayer>();
-            int value = Math.Min(MikaExState.MaxCharge, ex.Charge + Main.rand.Next(1, 3));
+            if (!ex.Charging || target.type == NPCID.TargetDummy || target.friendly || target.townNPC || target.CountsAsACritter) return;
+            int value = Math.Min(ex.Rules.Limit, ex.Charge + ex.Gain(target));
             if (value == ex.Charge) return;
             ex.Charge = value;
-            if (Main.netMode == NetmodeID.Server)
-            {
-                var packet = Packet(Charge);
-                packet.Write((byte)value);
-                packet.Send(player.whoAmI);
-            }
+            SyncCharge(ex);
             return;
         }
         if (!InRange(player) || !Within(Main.player[Owner].Center, target.Center, Radius) ||
@@ -207,7 +262,7 @@ public sealed class MikaExDomain : ModSystem
         bool host = player.whoAmI == Owner;
         if (!host && !Main.rand.NextBool()) return;
         int count = host ? (mika ? Main.rand.Next(4, 8) : Main.rand.Next(1, 4)) : Main.rand.Next(1, 3);
-        count = MikaDomainStars.QueueSharedHit(State.DomainTime, count);
+        count = MikaDomainStars.QueueSharedHit(State.EffectTime, count);
         if (count <= 0) return;
         int seed = Main.rand.Next();
         if (Main.netMode == NetmodeID.SinglePlayer)
@@ -216,7 +271,7 @@ public sealed class MikaExDomain : ModSystem
         {
             var packet = Packet(Spark);
             packet.Write(Serial);
-            packet.Write(State.DomainTime);
+            packet.Write(State.EffectTime);
             packet.Write(target.Center.X);
             packet.Write(target.Center.Y);
             packet.Write((byte)count);
@@ -252,14 +307,14 @@ public sealed class MikaExDomain : ModSystem
                 projectile.Kill();
     }
 
-    internal static void StrikeArea(Player player, Vector2 center, float radius, int damage, bool vary = false)
+    internal static void StrikeArea(Player player, Vector2 center, float radius, int damage, bool vary = false, bool finale = false)
     {
         Span<bool> struck = stackalloc bool[Main.maxNPCs];
         struck.Clear();
         int total = 0;
         foreach (NPC npc in Main.ActiveNPCs)
         {
-            if (!CanStrike(npc) || !Within(center, npc.Center, radius))
+            if (!CanStrike(npc) || (!vary && (npc.friendly || npc.CountsAsACritter)) || !Within(center, npc.Center, radius))
                 continue;
             int healthOwner = npc.realLife >= 0 && npc.realLife < Main.maxNPCs ? npc.realLife : npc.whoAmI;
             if (struck[healthOwner]) continue;
@@ -267,6 +322,7 @@ public sealed class MikaExDomain : ModSystem
             float scale=Main.netMode==NetmodeID.SinglePlayer?DamageScale:_damageScale;
             if(!float.IsFinite(scale))scale=1;
             int amount = vary ? (int)MathF.Round(damage*Math.Clamp(scale,.3f,20f)) + Main.rand.Next(-200,201) : damage;
+            if (finale) amount += Main.rand.Next(-10000, 10001);
             bool crit=vary && Main.rand.Next(100)<5;
             if(crit)amount=(int)MathF.Round(amount*1.5f);
             var hit = new NPC.HitInfo
@@ -277,7 +333,7 @@ public sealed class MikaExDomain : ModSystem
                 DamageType = DamageClass.Ranged,
                 HitDirection = npc.Center.X >= center.X ? 1 : -1
             };
-            npc.PlayerInteraction(player.whoAmI);
+            if (player.active) npc.PlayerInteraction(player.whoAmI);
             total += npc.StrikeNPC(hit, noPlayerInteraction: true);
             if (Main.netMode == NetmodeID.Server) NetMessage.SendStrikeNPC(npc, hit);
         }
@@ -298,14 +354,11 @@ public sealed class MikaExDomain : ModSystem
     private static void SpawnStarfall(Player host)
     {
         var source = host.GetSource_Misc("MikaEXStarfall");
-        for (int i = 0; i < _fallCount; i++)
-        {
-            Vector2 start = host.Center + new Vector2(Main.rand.NextFloat(-1250, 550), Main.rand.NextFloat(-1050, -650));
-            start=Vector2.Clamp(start,new Vector2(160),new Vector2((Main.maxTilesX-10)*16,(Main.maxTilesY-10)*16));
-            int type = ModContent.ProjectileType<MikaFallingStar>();
-            Projectile.NewProjectile(source, start, new Vector2(9, 14) * Main.rand.NextFloat(.9f, 1.25f),
-                type, 0, 0, Main.myPlayer, host.whoAmI, Main.rand.Next(280, 351));
-        }
+        Vector2 start = host.Center + new Vector2(Main.rand.NextFloat(-1250, 550), Main.rand.NextFloat(-1050, -650));
+        start = Vector2.Clamp(start, new Vector2(160), new Vector2((Main.maxTilesX-10)*16, (Main.maxTilesY-10)*16));
+        Projectile.NewProjectile(source, start, new Vector2(9, 14) * Main.rand.NextFloat(.9f, 1.25f),
+            ModContent.ProjectileType<MikaFallingStar>(), 0, 0, Main.myPlayer, host.whoAmI, Main.rand.Next(280, 351),
+            Main.rand.NextFloat(1f, 2.5f));
     }
 
     internal static void Sync(int toWho = -1)
@@ -316,14 +369,25 @@ public sealed class MikaExDomain : ModSystem
         packet.Write(Serial);
         if (Occupied)
         {
+            packet.Write((byte)Terrain);
             packet.Write(Active);
             packet.Write((short)OpeningTick);
             packet.Write(OpeningCenter.X);
             packet.Write(OpeningCenter.Y);
             packet.Write(State.DomainTime);
+            packet.Write(State.TimerOffset);
             packet.Write(State.ResonanceStart);
             packet.Write((byte)State.Reserve);
             packet.Write(State.Final);
+            if (State.Final)
+            {
+                packet.Write((byte)State.Power);
+                packet.Write((short)State.TransitionStart);
+                packet.Write(FinalCenter.X);
+                packet.Write(FinalCenter.Y);
+                packet.Write(State.Short);
+                WriteParticipants(packet, toWho >= 0 || State.FinalTick == 0);
+            }
             packet.Write(ResonanceSeed);
             Visual.Write(packet);
             MikaDomainStars.WriteShared(packet);
@@ -348,32 +412,51 @@ public sealed class MikaExDomain : ModSystem
             case Snapshot:
                 int owner = reader.ReadInt16();
                 int serial = reader.ReadInt32();
+                bool sameFinal = serial == Serial && owner == Owner && State.Final;
+                int localTime = State.DomainTime;
                 if (owner < 0 || serial != Serial) MikaDomainStars.Reset();
                 Owner = owner;
                 Serial = serial;
-                if (!Occupied) { State.Clear(); OpeningTick=-1; return; }
+                if (!Occupied) { ClearParticipants(); State.Clear(); OpeningTick=-1; return; }
+                Terrain = (MikaTerrainMode)reader.ReadByte();
                 State.Active=reader.ReadBoolean();
                 OpeningTick=reader.ReadInt16();
                 OpeningCenter=new Vector2(reader.ReadSingle(),reader.ReadSingle());
                 if(Active)me.Charge=0;
-                else if(Owner==Main.myPlayer && !Main.LocalPlayer.dead)me.Charge=MikaExState.MaxCharge;
+                else if(Owner==Main.myPlayer && !Main.LocalPlayer.dead)me.Charge=me.Rules.Limit;
                 State.DomainTime = reader.ReadInt32();
+                State.TimerOffset = reader.ReadInt32();
                 State.ResonanceStart = reader.ReadInt32();
                 State.Reserve = reader.ReadByte();
                 State.Final = reader.ReadBoolean();
+                if (State.Final)
+                {
+                    State.Power = reader.ReadByte();
+                    int serverStart = reader.ReadInt16();
+                    FinalCenter = new(reader.ReadSingle(), reader.ReadSingle());
+                    State.Short = reader.ReadBoolean();
+                    State.SyncTransition(serverStart, localTime, sameFinal, owner == Main.myPlayer);
+                    ReadParticipants(reader, sameFinal);
+                }
+                else
+                {
+                    if (sameFinal) ClearParticipants();
+                    State.TransitionStart = -1;
+                }
                 ResonanceSeed = reader.ReadInt32();
                 Visual = MikaVisualSettings.Read(reader);
                 MikaDomainStars.ReadShared(reader);
                 break;
             case Charge:
-                me.Charge = reader.ReadByte();
+                me.Charge = reader.ReadInt32();
+                me.Rules = MikaChargeRules.Read(reader);
                 break;
             case Spark:
                 int id = reader.ReadInt32(), time = reader.ReadInt32();
                 var location = new Vector2(reader.ReadSingle(), reader.ReadSingle());
                 int count = reader.ReadByte(), seed = reader.ReadInt32();
                 if (Active && Serial == id && InRange(Main.LocalPlayer))
-                    MikaDomainStars.AddSparks(location, count, seed, Math.Max(0, State.DomainTime - time));
+                    MikaDomainStars.AddSparks(location, count, seed, Math.Max(0, State.EffectTime - time));
                 break;
             case Dps:
                 Main.LocalPlayer.addDPS(reader.ReadInt32());

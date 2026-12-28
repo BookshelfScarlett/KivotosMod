@@ -1,10 +1,25 @@
 KivotosClientConfig: {
+	ModLanguage: {
+		Label: 模组语言
+		Tooltip: 自动跟随 tModLoader，不支持的语言使用英语。仅影响本模组文字。
+	}
+
 	StudentWeaponDamageMultiplier: {
 		Label: 学员武器伤害倍率
 		Tooltip: 以一级基础伤害为基数调整学员武器伤害；0.30 至 20.00，默认 1.00。
 	}
 
 	// DisplayName: Kivotos Client Config
+
+	MikaDomainTerrain: {
+		Label: 未花 EX 领域物块
+		Tooltip: 在开启领域时生效。联机跟随施放者，物块数据始终保留。
+	}
+
+	MikaExAnimation: {
+		Label: 未花 EX 演出版本
+		Tooltip: 一天一次模式下，每天第一次施放播放原版，之后播放简短版。按本机时间凌晨 4 点重置。联机跟随施放者。
+	}
 
 	SupernovaVoice: {
 		Label: 超新星语音
@@ -38,6 +53,18 @@ KivotosClientConfig: {
 }
 
 Enums: {
+	MikaTerrainMode: {
+		SwallowAll.Label: 领域将吞噬所有物块
+		KeepPlatforms.Label: 领域将吞噬除平台之外的所有物块
+		KeepAll.Label: 领域不会吞噬物块
+	}
+
+	MikaExVersion: {
+		Original.Label: 原版
+		Short.Label: 简短版
+		Daily.Label: 一天一次
+	}
+
 	SupernovaVoiceLanguage: {
 		None.Label: 关闭
 		Japanese.Label: 日语
@@ -68,4 +95,71 @@ SupernovaVoiceLanguage: {
 		// Label: Korean
 		// Tooltip: ""
 	}
+}
+
+MikaTerrainMode: {
+	SwallowAll: {
+		Label: 领域将吞噬所有物块
+		// Tooltip: ""
+	}
+
+	KeepPlatforms: {
+		Label: 领域将吞噬除平台之外的所有物块
+		// Tooltip: ""
+	}
+
+	KeepAll: {
+		Label: 领域不会吞噬物块
+		// Tooltip: ""
+	}
+
+	// Tooltip: ""
+}
+
+MikaExVersion: {
+	// Tooltip: ""
+
+	Original: {
+		Label: 原版
+		// Tooltip: ""
+	}
+
+	Short: {
+		Label: 简短版
+		// Tooltip: ""
+	}
+
+	Daily: {
+		Label: 一天一次
+		// Tooltip: ""
+	}
+}
+
+KivotosLanguage: {
+	Auto: {
+		Label: 自动
+		// Tooltip: ""
+	}
+
+	Chinese: {
+		Label: 简体中文
+		// Tooltip: ""
+	}
+
+	English: {
+		Label: English
+		// Tooltip: ""
+	}
+
+	Japanese: {
+		Label: 日本語
+		// Tooltip: ""
+	}
+
+	Korean: {
+		Label: 한국어
+		// Tooltip: ""
+	}
+
+	// Tooltip: ""
 }

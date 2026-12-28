@@ -51,7 +51,7 @@ namespace KivotosMod.Cores.ParticleSystem
         {
             int totalCounts = BaseParticleManager.PriorityActiveParticlesNonPremultiplied.Count + BaseParticleManager.PriorityActiveParticlesAdditive.Count + BaseParticleManager.PriorityActiveParticlesAlpha.Count +
                                 BaseParticleManager.ActiveParticlesAdditive.Count + BaseParticleManager.ActiveParticlesNonPremultiplied.Count + BaseParticleManager.PriorityActiveParticlesAlpha.Count;
-            Main.NewText("当前粒子数量：" + totalCounts);
+            Main.NewText(KText.Format("Dev.ParticleCount", totalCounts));
         }
     }
 }

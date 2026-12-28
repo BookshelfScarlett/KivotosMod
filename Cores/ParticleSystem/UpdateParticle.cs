@@ -1,4 +1,5 @@
-﻿using Terraria.ModLoader;
+using KivotosMod.Content.Skills.BlackHole;
+using Terraria.ModLoader;
 
 namespace KivotosMod.Cores.ParticleSystem
 {
@@ -17,6 +18,7 @@ namespace KivotosMod.Cores.ParticleSystem
                 return;
             for (int i = 0; i < PriorityActiveParticlesAlpha.Count; i++)
             {
+                if (MikaExDomain.AnimationStopped(PriorityActiveParticlesAlpha[i])) continue;
                 PriorityActiveParticlesAlpha[i].Update();
                 PriorityActiveParticlesAlpha[i].Position += PriorityActiveParticlesAlpha[i].Velocity;
                 PriorityActiveParticlesAlpha[i].Time++;
@@ -37,6 +39,7 @@ namespace KivotosMod.Cores.ParticleSystem
                 return;
             for (int i = 0; i < PriorityActiveParticlesNonPremultiplied.Count; i++)
             {
+                if (MikaExDomain.AnimationStopped(PriorityActiveParticlesNonPremultiplied[i])) continue;
                 PriorityActiveParticlesNonPremultiplied[i].Update();
                 PriorityActiveParticlesNonPremultiplied[i].Position += PriorityActiveParticlesNonPremultiplied[i].Velocity;
                 PriorityActiveParticlesNonPremultiplied[i].Time++;
@@ -57,6 +60,7 @@ namespace KivotosMod.Cores.ParticleSystem
                 return;
             for (int i = 0; i < PriorityActiveParticlesAdditive.Count; i++)
             {
+                if (MikaExDomain.AnimationStopped(PriorityActiveParticlesAdditive[i])) continue;
                 PriorityActiveParticlesAdditive[i].Update();
                 PriorityActiveParticlesAdditive[i].Position += PriorityActiveParticlesAdditive[i].Velocity;
                 PriorityActiveParticlesAdditive[i].Time++;
@@ -85,6 +89,7 @@ namespace KivotosMod.Cores.ParticleSystem
                 return;
             for (int i = 0; i < ActiveParticlesAlpha.Count; i++)
             {
+                if (MikaExDomain.AnimationStopped(ActiveParticlesAlpha[i])) continue;
                 ActiveParticlesAlpha[i].Update();
                 ActiveParticlesAlpha[i].Position += ActiveParticlesAlpha[i].Velocity;
                 ActiveParticlesAlpha[i].Time++;
@@ -105,6 +110,7 @@ namespace KivotosMod.Cores.ParticleSystem
                 return;
             for (int i = 0; i < ActiveParticlesNonPremultiplied.Count; i++)
             {
+                if (MikaExDomain.AnimationStopped(ActiveParticlesNonPremultiplied[i])) continue;
                 ActiveParticlesNonPremultiplied[i].Update();
                 ActiveParticlesNonPremultiplied[i].Position += ActiveParticlesNonPremultiplied[i].Velocity;
                 ActiveParticlesNonPremultiplied[i].Time++;
@@ -125,6 +131,7 @@ namespace KivotosMod.Cores.ParticleSystem
                 return;
             for (int i = 0; i < ActiveParticlesAdditive.Count; i++)
             {
+                if (MikaExDomain.AnimationStopped(ActiveParticlesAdditive[i])) continue;
                 ActiveParticlesAdditive[i].Update();
                 ActiveParticlesAdditive[i].Position += ActiveParticlesAdditive[i].Velocity;
                 ActiveParticlesAdditive[i].Time++;

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <BuildMod>false</BuildMod>
+  </PropertyGroup>
+  <Import Project="$(TmlTargets)" />
+  <ItemGroup>
+    <Reference Update="$(tMLLibraryPath)/**/FNA.dll" Private="true" />
+    <Compile Include="../../Content/MeteorRain/MeteorRainMath.cs" Link="MeteorRainMath.cs" />
+    <Compile Include="../../Content/MeteorRain/MeteorImpact.cs" Link="MeteorImpact.cs" />
+  </ItemGroup>
+</Project>

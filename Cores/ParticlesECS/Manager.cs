@@ -1,4 +1,5 @@
-﻿using KivotosMod.Globals.Methods;
+using KivotosMod.Content.Skills.BlackHole;
+using KivotosMod.Globals.Methods;
 using ReLogic.Threading;
 using System.Collections.Generic;
 using Terraria;
@@ -48,6 +49,7 @@ namespace KivotosMod.Cores.ParticlesECS
             UpdateParticle(ref activePoint_add, particleData_add);
             UpdateParticle(ref activePoint_Nonmult, particleData_nopremult);
         }
+        public override void ClearWorld() => activePoint_alpha = activePoint_add = activePoint_Nonmult = 0;
         public static void UpdateParticle(ref int point, ECSParticleData[] particleDates)
         {
             if (point == 0)
@@ -57,7 +59,7 @@ namespace KivotosMod.Cores.ParticlesECS
                 for (int i = j; i < k; i++)
                 {
                     ref ECSParticleData particle = ref particleDates[i];
-                    if (particle.Active)
+                    if (particle.Active && !MikaExDomain.ParticleStopped(particle.MikaCapture))
                     {
                         PAICollection[particle.Type].Update(ref particle);
                         particle.Position += particle.Velocity;
@@ -75,6 +77,7 @@ namespace KivotosMod.Cores.ParticlesECS
                     PAICollection[particleDates[i].Type].OnKill(ref particleDates[i]);
                     particleDates[i] = particleDates[point - 1];
                     point--;
+                    i--; // Several sparks from one impact can expire on the same tick.
                 }
             }
         }

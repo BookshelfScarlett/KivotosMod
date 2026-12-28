@@ -27,7 +27,7 @@ public sealed class TabletWeaponLevel : GlobalItem
     }
     public override void ModifyWeaponCrit(Item item, Player player, ref float crit) => crit += TabletWeaponUpgrade.CritBonus(item,Level);
     public override void ModifyTooltips(Item item, List<TooltipLine> tooltips) =>
-        tooltips.Add(new TooltipLine(Mod, "WeaponLevel", $"武器等级 {Level}/10"));
+        tooltips.Add(new TooltipLine(Mod, "WeaponLevel", KText.Format("Weapon.Level", Level)));
 }
 
 public readonly record struct WeaponUpgradeMaterial(int ItemType, int Count);
@@ -37,7 +37,6 @@ public static class TabletWeaponUpgrade
     // Indices are target levels. All damage increments use the original level-one damage.
     public static readonly float[] DamageSteps = { 0, 0, .10f, .10f, .10f, 1.50f, .20f, .15f, .10f, .10f, .50f };
     public static readonly int[] CritSteps = { 0, 0, 1, 1, 2, 10, 1, 2, 1, 1, 7 };
-    public static readonly string[] BossNames = { "", "", "克苏鲁之眼", "世界吞噬者 / 克苏鲁之脑", "骷髅王", "血肉墙", "机械三王全部", "世纪之花", "石巨人", "拜月教邪教徒", "月亮领主" };
     public static long Cost(int targetLevel) => 10000L * (targetLevel - 1) * (targetLevel - 1);
     public static float DamageBonus(Item item, int level)
     {
@@ -97,7 +96,7 @@ public static class TabletWeaponUpgrade
     }
     public static bool TryUpgrade(Player player, int slot, int expectedType, int expectedLevel, out string message)
     {
-        message = "升级失败：请检查武器、Boss 进度、材料和余额。";
+        message = "Weapon.Fail";
         if (Main.netMode == NetmodeID.MultiplayerClient || player == null || !player.active || player.dead || slot < 0 || slot >= 58) return false;
         Item item = player.inventory[slot];
         if (item.type != expectedType || item.ModItem is not StudentWeaponClass weapon) return false;
@@ -122,7 +121,7 @@ public static class TabletWeaponUpgrade
         if (Main.netMode == NetmodeID.Server)
             for (int i = 0; i < player.inventory.Length; i++)
                 NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, player.whoAmI, i);
-        message = $"{item.Name} 已升级至 Lv.{next}。";
+        message = "Weapon.Upgraded";
         return true;
     }
     public static void Request(int slot)
@@ -133,7 +132,7 @@ public static class TabletWeaponUpgrade
         else
         {
             TryUpgrade(Main.LocalPlayer, slot, item.type, level, out string message);
-            Main.NewText(message);
+            Main.NewText(KText.WeaponResult(message, item.type, item.GetGlobalItem<TabletWeaponLevel>().Level));
         }
     }
 }

@@ -22,7 +22,6 @@ ArisuWeapon: {
 		魔力不足时，自动消耗背包里的魔力药水。
 		'''
 	FlavorTooltip: 工程部交给爱丽丝的超大型轨道炮。
-	Growth: 当前 Boss 进度基础伤害加成：{0}
 	Energy: 能量填充：{0}/2
 }
 

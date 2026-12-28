@@ -4,6 +4,9 @@ using Terraria.ModLoader.Config;
 
 namespace KivotosMod.Globals.Configs
 {
+    public enum KivotosLanguage { Auto, Chinese, English, Japanese, Korean }
+    public enum MikaTerrainMode { SwallowAll, KeepPlatforms, KeepAll }
+    public enum MikaExVersion { Original, Short, Daily }
     public enum SupernovaVoiceLanguage { None, Japanese, Chinese, Korean }
 
     public class KivotosClientConfig : ModConfig
@@ -13,6 +16,12 @@ namespace KivotosMod.Globals.Configs
         {
             Instance = this;
         }
+
+        [DefaultValue(KivotosLanguage.Auto)]
+        public KivotosLanguage ModLanguage { get; set; } = KivotosLanguage.Auto;
+
+        public override void OnChanged() => KText.Apply();
+
         [Range(.3f, 20f)]
         [Increment(.01f)]
         [DefaultValue(1f)]
@@ -20,6 +29,12 @@ namespace KivotosMod.Globals.Configs
 
         [DefaultValue(SupernovaVoiceLanguage.Japanese)]
         public SupernovaVoiceLanguage SupernovaVoice { get; set; } = SupernovaVoiceLanguage.Japanese;
+
+        [DefaultValue(MikaExVersion.Original)]
+        public MikaExVersion MikaExAnimation { get; set; } = MikaExVersion.Original;
+
+        [DefaultValue(MikaTerrainMode.SwallowAll)]
+        public MikaTerrainMode MikaDomainTerrain { get; set; } = MikaTerrainMode.SwallowAll;
 
         public override ConfigScope Mode => ConfigScope.ClientSide;
         public override bool AcceptClientChanges(ModConfig pendingConfig, int whoAmI, ref NetworkText message) => false;

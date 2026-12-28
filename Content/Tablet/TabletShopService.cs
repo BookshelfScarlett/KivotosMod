@@ -14,7 +14,7 @@ public static class TabletShopService
         TabletCart.Add(itemType, 1);
 
         if (Main.netMode != Terraria.ID.NetmodeID.Server && Main.myPlayer >= 0)
-            Main.NewText("已加入购物车。", new Microsoft.Xna.Framework.Color(120, 220, 255));
+            Main.NewText(KText.Get("Shop.Added"), new Microsoft.Xna.Framework.Color(120, 220, 255));
     }
 
     // Kept only so stale callers from V1-V3 source trees still compile.

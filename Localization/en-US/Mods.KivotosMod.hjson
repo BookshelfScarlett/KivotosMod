@@ -5,10 +5,12 @@ Projectiles: {
 	ArisuRailBeam.DisplayName: Arisu Rail Beam
 	ArisuRailBurst.DisplayName: Arisu Rail Burst
 	ArisuRailShot.DisplayName: Arisu Rail Shot
+	ArisuRailSmoke.DisplayName: Arisu Rail Smoke
 	ArisuRailFlash.DisplayName: Arisu Rail Flash
 	ArisuRailHeld.DisplayName: Arisu Rail Held
 	ArisuRailNormalBlast.DisplayName: Arisu Rail Normal Blast
 	ArisuRailRecoil.DisplayName: Arisu Rail Recoil
 	ArisuRailShade.DisplayName: Arisu Rail Shade
 	ArisuRailStorage.DisplayName: Arisu Rail Storage
+	RainStar.DisplayName: Rain Star
 }

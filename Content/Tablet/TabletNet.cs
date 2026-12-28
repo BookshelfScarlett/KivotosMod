@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Terraria.ModLoader.IO;
@@ -145,6 +145,15 @@ public static class TabletNet
         packet.Send();
     }
 
+    private static string ReadWeaponResult(BinaryReader reader)
+    {
+        // Errors and pre-localization messages are plain strings without any trailing fields.
+        string result = reader.ReadString();
+        return result is "Weapon.Upgraded" or "Weapon.Reset"
+            ? KText.WeaponResult(result, reader.ReadInt32(), reader.ReadInt32())
+            : KText.Get(result);
+    }
+
     public static void HandlePacket(BinaryReader reader, int whoAmI)
     {
         TabletNetMessage message = (TabletNetMessage)reader.ReadByte();
@@ -205,52 +214,37 @@ public static class TabletNet
                 break;
             }
             case TabletNetMessage.BoostWeaponRequest:
-            {
-                if (Main.netMode != NetmodeID.Server || whoAmI < 0 || whoAmI >= Main.maxPlayers) return;
-                int slot = reader.ReadByte();
-                int type = reader.ReadInt32();
-                int level = reader.ReadByte();
-                byte[][] before = InventorySnapshot(Main.player[whoAmI]);
-                TabletWeaponBoost.TryBoost(Main.player[whoAmI], slot, type, level, out string result);
-                SendInventoryResult(whoAmI, before);
-                var response = global::KivotosMod.KivotosMod.Instance.GetPacket();
-                response.Write((byte)TabletNetMessage.UpgradeResult);
-                response.Write(result);
-                response.Send(whoAmI);
-                break;
-            }
             case TabletNetMessage.ResetWeaponRequest:
-            {
-                if (Main.netMode != NetmodeID.Server || whoAmI < 0 || whoAmI >= Main.maxPlayers) return;
-                int slot = reader.ReadByte();
-                int type = reader.ReadInt32();
-                int level = reader.ReadByte();
-                byte[][] before = InventorySnapshot(Main.player[whoAmI]);
-                TabletWeaponReset.TryReset(Main.player[whoAmI], slot, type, level, out string result);
-                SendInventoryResult(whoAmI, before);
-                var response = global::KivotosMod.KivotosMod.Instance.GetPacket();
-                response.Write((byte)TabletNetMessage.UpgradeResult);
-                response.Write(result);
-                response.Send(whoAmI);
-                break;
-            }
             case TabletNetMessage.UpgradeRequest:
             {
                 if (Main.netMode != NetmodeID.Server || whoAmI < 0 || whoAmI >= Main.maxPlayers) return;
                 int slot = reader.ReadByte();
                 int type = reader.ReadInt32();
                 int level = reader.ReadByte();
-                byte[][] before = InventorySnapshot(Main.player[whoAmI]);
-                TabletWeaponUpgrade.TryUpgrade(Main.player[whoAmI], slot, type, level, out string result);
+                Player player = Main.player[whoAmI];
+                byte[][] before = InventorySnapshot(player);
+                string result;
+                bool success = message switch
+                {
+                    TabletNetMessage.BoostWeaponRequest => TabletWeaponBoost.TryBoost(player, slot, type, level, out result),
+                    TabletNetMessage.ResetWeaponRequest => TabletWeaponReset.TryReset(player, slot, type, level, out result),
+                    _ => TabletWeaponUpgrade.TryUpgrade(player, slot, type, level, out result)
+                };
                 SendInventoryResult(whoAmI, before);
                 var response = global::KivotosMod.KivotosMod.Instance.GetPacket();
                 response.Write((byte)TabletNetMessage.UpgradeResult);
                 response.Write(result);
+                if (success)
+                {
+                    Item updated = player.inventory[slot];
+                    response.Write(updated.type);
+                    response.Write(updated.GetGlobalItem<TabletWeaponLevel>().Level);
+                }
                 response.Send(whoAmI);
                 break;
             }
             case TabletNetMessage.UpgradeResult:
-                if (Main.netMode == NetmodeID.MultiplayerClient) Main.NewText(reader.ReadString());
+                if (Main.netMode == NetmodeID.MultiplayerClient) Main.NewText(ReadWeaponResult(reader));
                 break;
             case TabletNetMessage.AppearanceSync:
             {
@@ -281,7 +275,7 @@ public static class TabletNet
                 int count = reader.ReadByte();
                 if (count <= 0 || count > TabletCheckoutService.MaxLines)
                 {
-                    SendCheckoutResult(whoAmI, false, "购物车数据无效。");
+                    SendCheckoutResult(whoAmI, false, "Shop.Invalid");
                     return;
                 }
 

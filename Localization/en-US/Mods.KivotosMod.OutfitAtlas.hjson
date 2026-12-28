@@ -1,0 +1,335 @@
+Mods: {
+	KivotosMod: {
+		Items: {
+			OutfitArisuHead: {
+				DisplayName: Arisu Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitArisuBody: {
+				DisplayName: Arisu Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitArisuBoots: {
+				DisplayName: Arisu Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKeiHead: {
+				DisplayName: Kei Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKeiBody: {
+				DisplayName: Kei Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKeiBoots: {
+				DisplayName: Kei Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitAkoHead: {
+				DisplayName: Ako Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitAkoBody: {
+				DisplayName: Ako Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitAkoBoots: {
+				DisplayName: Ako Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitYuzuHead: {
+				DisplayName: Yuzu Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitYuzuBody: {
+				DisplayName: Yuzu Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitYuzuBoots: {
+				DisplayName: Yuzu Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitArisu2x2Head: {
+				DisplayName: Arisu 2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitArisu2x2Body: {
+				DisplayName: Arisu 2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitArisu2x2Boots: {
+				DisplayName: Arisu 2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKisaki2x2Head: {
+				DisplayName: Kisaki 2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKisaki2x2Body: {
+				DisplayName: Kisaki 2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKisaki2x2Boots: {
+				DisplayName: Kisaki 2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKoharu2x2Head: {
+				DisplayName: Koharu 2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKoharu2x2Body: {
+				DisplayName: Koharu 2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKoharu2x2Boots: {
+				DisplayName: Koharu 2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMidori2x2Head: {
+				DisplayName: Midori 2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMidori2x2Body: {
+				DisplayName: Midori 2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMidori2x2Boots: {
+				DisplayName: Midori 2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMomoi2x2Head: {
+				DisplayName: Momoi 2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMomoi2x2Body: {
+				DisplayName: Momoi 2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMomoi2x2Boots: {
+				DisplayName: Momoi 2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKokona2x2Head: {
+				DisplayName: Kokona 2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKokona2x2Body: {
+				DisplayName: Kokona 2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitKokona2x2Boots: {
+				DisplayName: Kokona 2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitArisuMaid2x2Head: {
+				DisplayName: Arisu Maid2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitArisuMaid2x2Body: {
+				DisplayName: Arisu Maid2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitArisuMaid2x2Boots: {
+				DisplayName: Arisu Maid2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMidoriMaid2x2Head: {
+				DisplayName: Midori Maid2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMidoriMaid2x2Body: {
+				DisplayName: Midori Maid2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMidoriMaid2x2Boots: {
+				DisplayName: Midori Maid2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMomoiMaid2x2Head: {
+				DisplayName: Momoi Maid2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMomoiMaid2x2Body: {
+				DisplayName: Momoi Maid2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMomoiMaid2x2Boots: {
+				DisplayName: Momoi Maid2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitYuzuMaid2x2Head: {
+				DisplayName: Yuzu Maid2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitYuzuMaid2x2Body: {
+				DisplayName: Yuzu Maid2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitYuzuMaid2x2Boots: {
+				DisplayName: Yuzu Maid2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitShirokoFirstYear2x2Head: {
+				DisplayName: Shiroko FirstYear2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitShirokoFirstYear2x2Body: {
+				DisplayName: Shiroko FirstYear2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitShirokoFirstYear2x2Boots: {
+				DisplayName: Shiroko FirstYear2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitHoshinoSwimsuit2x2Head: {
+				DisplayName: Hoshino Swimsuit2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitHoshinoSwimsuit2x2Body: {
+				DisplayName: Hoshino Swimsuit2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitHoshinoSwimsuit2x2Boots: {
+				DisplayName: Hoshino Swimsuit2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitHoshinoSwimsuitCoat2x2Head: {
+				DisplayName: Hoshino SwimsuitCoat2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitHoshinoSwimsuitCoat2x2Body: {
+				DisplayName: Hoshino SwimsuitCoat2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitHoshinoSwimsuitCoat2x2Boots: {
+				DisplayName: Hoshino SwimsuitCoat2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitAzusaSwimsuit2x2Head: {
+				DisplayName: Azusa Swimsuit2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitAzusaSwimsuit2x2Body: {
+				DisplayName: Azusa Swimsuit2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitAzusaSwimsuit2x2Boots: {
+				DisplayName: Azusa Swimsuit2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMikaAtlas2x2Head: {
+				DisplayName: Mika Atlas2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMikaAtlas2x2Body: {
+				DisplayName: Mika Atlas2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMikaAtlas2x2Boots: {
+				DisplayName: Mika Atlas2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMikaAtlasHeadTwo2x2Head: {
+				DisplayName: Mika AtlasHeadTwo2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMikaAtlasHeadTwo2x2Body: {
+				DisplayName: Mika AtlasHeadTwo2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitMikaAtlasHeadTwo2x2Boots: {
+				DisplayName: Mika AtlasHeadTwo2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitSeiaAtlas2x2Head: {
+				DisplayName: Seia Atlas2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitSeiaAtlas2x2Body: {
+				DisplayName: Seia Atlas2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitSeiaAtlas2x2Boots: {
+				DisplayName: Seia Atlas2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitHoshinoAtlas2x2Head: {
+				DisplayName: Hoshino Atlas2x2 Headpiece
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitHoshinoAtlas2x2Body: {
+				DisplayName: Hoshino Atlas2x2 Top
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+
+			OutfitHoshinoAtlas2x2Boots: {
+				DisplayName: Hoshino Atlas2x2 Bottoms
+				Tooltip: Select this outfit on the Shittim Chest Formation page
+			}
+		}
+	}
+}

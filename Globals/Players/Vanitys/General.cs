@@ -17,7 +17,7 @@ namespace KivotosMod.Globals.Players.Vanitys
         }
         public override void PostUpdateEquips()
         {
-            if (Player.HasCertainHalo(VanityName))
+            if (VanityName != "Nozomi" || Player.HasCertainHalo(VanityName))
                 return;
             new NozomiHalo(Player.whoAmI).Spawn();
 

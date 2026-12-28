@@ -1,4 +1,4 @@
-﻿using KivotosMod.Assets.Register;
+using KivotosMod.Assets.Register;
 using KivotosMod.Globals.Database.Enums;
 using KivotosMod.Globals.Methods;
 using System.Collections.Generic;
@@ -11,6 +11,8 @@ namespace KivotosMod.Cores.PixelatedRender
     {
         public static bool BeginDrawProj = false;
         public static bool IsRenderingToTarget { get; private set; }
+        internal static event System.Action<List<IPixelatedRenderer>> CollectBeforeProjectiles;
+        internal static event System.Action<List<IPixelatedRenderer>> CollectBeforeDusts;
         public static RenderTarget2D BeforePlayerTarget;
         public static RenderTarget2D BeforeDustTarget;
         public static RenderTarget2D BeforeProjTarget;
@@ -84,10 +86,9 @@ namespace KivotosMod.Cores.PixelatedRender
             BeginDrawBeforeProjs = false;
             BeginDrawBeforePlayers_Addictive = false;
             BeginDrawBeforeDusts_Addictive = false;
-            // 创建像素化矩阵，暂时用不到
-            // float pixelScale = 2f;
-            // Matrix shrinkMatrix = Matrix.CreateScale(1f / pixelScale, 1f / pixelScale, 1f);
-            if (BeginDrawProj)
+            CollectBeforeProjectiles?.Invoke(BeforeProjs);
+            CollectBeforeDusts?.Invoke(BeforeDusts);
+            if (BeginDrawProj || BeforeProjs.Count != 0 || BeforeDusts.Count != 0)
             {
                 KivotosMethods.ResetRT2D(ref BeforePlayerTarget);
                 KivotosMethods.ResetRT2D(ref BeforeDustTarget);
@@ -158,28 +159,43 @@ namespace KivotosMod.Cores.PixelatedRender
             DrawToRenderTarget(renderTarget, pixelPrimitives, BlendState.Additive);
         }
 
-        private static void DrawToRenderTarget(RenderTarget2D renderTarget, List<IPixelatedRenderer> pixelPrimitives, BlendState blendState)
+        internal static bool DrawToRenderTarget(RenderTarget2D renderTarget, List<IPixelatedRenderer> pixelPrimitives,
+            BlendState blendState, SpriteBatch batch = null, Effect shader = null)
         {
             if (pixelPrimitives.Count == 0)
-                return;
+                return false;
 
             GraphicsDevice device = Main.graphics.GraphicsDevice;
             RenderTargetBinding[] previousTargets = device.GetRenderTargets();
+            Viewport viewport = device.Viewport;
+            bool screen = batch != null;
+            batch ??= Main.spriteBatch;
+            if (screen) device.Textures[0] = null;
             if (!renderTarget.SwapToTarget())
-                return;
+                return false;
 
-            IsRenderingToTarget = true;
-            Main.spriteBatch.Begin(SpriteSortMode.Deferred, blendState, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null);
+            bool previous = IsRenderingToTarget;
             try
             {
-                foreach (var pixelPrimitiveDrawer in pixelPrimitives)
-                    pixelPrimitiveDrawer.RenderPixelated(Main.spriteBatch);
+                IsRenderingToTarget = true;
+                // Keep the precomposed cracks and domain sharp before the common pixel pass.
+                batch.Begin(SpriteSortMode.Deferred, blendState, screen ? SamplerState.PointClamp : Main.DefaultSamplerState,
+                    DepthStencilState.None, screen ? RasterizerState.CullNone : Main.Rasterizer, shader);
+                try
+                {
+                    foreach (var drawer in pixelPrimitives) drawer.RenderPixelated(batch);
+                }
+                finally { batch.End(); }
+                return true;
             }
             finally
             {
-                Main.spriteBatch.End();
-                IsRenderingToTarget = false;
+                IsRenderingToTarget = previous;
+                // The screen effect can bind the source and up to four light plates.
+                if (screen)
+                    for (int i = 0; i < (shader == null ? 1 : 5); i++) device.Textures[i] = null;
                 device.SetRenderTargets(previousTargets);
+                device.Viewport = viewport;
             }
         }
 
@@ -188,15 +204,22 @@ namespace KivotosMod.Cores.PixelatedRender
             // 只有当前面标记启用时才会尝试画出
             if (BeginDrawBeforeProjs)
             {
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
-                Effect effect = KivotosShaderAssets.Pixelation;
-                effect.Parameters["uTargetResolution"].SetValue(KivotosMethods.GetScreenSize / 2);
-                effect.CurrentTechnique.Passes[0].Apply();
-                Main.spriteBatch.Draw(BeforeProjTarget, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
-                Main.spriteBatch.End();
+                Composite(Main.spriteBatch, BeforeProjTarget, Main.GameViewMatrix.TransformationMatrix);
                 BeginDrawBeforeProjs = false;
             }
             orig(self);
+        }
+
+        // Every layer is rasterized to a full-size target before the single two-pixel pass.
+        internal static void Composite(SpriteBatch batch, RenderTarget2D target, Matrix transform,
+            BlendState blend = null, SamplerState sampler = null)
+        {
+            Effect effect = KivotosShaderAssets.Pixelation;
+            effect.Parameters["uTargetResolution"].SetValue(target.Size() * .5f);
+            batch.Begin(SpriteSortMode.Deferred, blend ?? BlendState.AlphaBlend, sampler ?? Main.DefaultSamplerState,
+                DepthStencilState.None, RasterizerState.CullNone, effect, transform);
+            try { batch.Draw(target, Vector2.Zero, Color.White); }
+            finally { batch.End(); }
         }
 
 
@@ -205,22 +228,12 @@ namespace KivotosMod.Cores.PixelatedRender
             // 只有当前面标记启用时才会尝试画出
             if (BeginDrawBeforePlayers)
             {
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
-                Effect effect = KivotosShaderAssets.Pixelation;
-                effect.Parameters["uTargetResolution"].SetValue(KivotosMethods.GetScreenSize / 2);
-                effect.CurrentTechnique.Passes[0].Apply();
-                Main.spriteBatch.Draw(BeforePlayerTarget, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
-                Main.spriteBatch.End();
+                Composite(Main.spriteBatch, BeforePlayerTarget, Main.GameViewMatrix.TransformationMatrix);
                 BeginDrawBeforePlayers = false;
             }
             if (BeginDrawBeforePlayers_Addictive)
             {
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
-                Effect effect = KivotosShaderAssets.Pixelation;
-                effect.Parameters["uTargetResolution"].SetValue(KivotosMethods.GetScreenSize / 2);
-                effect.CurrentTechnique.Passes[0].Apply();
-                Main.spriteBatch.Draw(BeforePlayerTarget_Addictive, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
-                Main.spriteBatch.End();
+                Composite(Main.spriteBatch, BeforePlayerTarget_Addictive, Main.GameViewMatrix.TransformationMatrix, BlendState.Additive);
                 BeginDrawBeforePlayers_Addictive = false;
             }
 
@@ -231,22 +244,12 @@ namespace KivotosMod.Cores.PixelatedRender
             // 只有当前面标记启用时才会尝试画出
             if (BeginDrawBeforeDusts)
             {
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
-                Effect effect = KivotosShaderAssets.Pixelation;
-                effect.Parameters["uTargetResolution"].SetValue(KivotosMethods.GetScreenSize / 2);
-                effect.CurrentTechnique.Passes[0].Apply();
-                Main.spriteBatch.Draw(BeforeDustTarget, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
-                Main.spriteBatch.End();
+                Composite(Main.spriteBatch, BeforeDustTarget, Main.GameViewMatrix.TransformationMatrix);
                 BeginDrawBeforeDusts = false;
             }
             if (BeginDrawBeforeDusts_Addictive)
             {
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
-                Effect effect = KivotosShaderAssets.Pixelation;
-                effect.Parameters["uTargetResolution"].SetValue(KivotosMethods.GetScreenSize / 2);
-                effect.CurrentTechnique.Passes[0].Apply();
-                Main.spriteBatch.Draw(BeforeDustTarget_Addictive, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
-                Main.spriteBatch.End();
+                Composite(Main.spriteBatch, BeforeDustTarget_Addictive, Main.GameViewMatrix.TransformationMatrix, BlendState.Additive);
                 BeginDrawBeforeDusts_Addictive = false;
             }
             orig(self);

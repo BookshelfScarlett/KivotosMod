@@ -33,6 +33,16 @@ MikaOpeningGrenade: {
 	Tooltip: 在没有黑洞领域时使用，直接测试裂纹、碎片与领域音乐
 }
 
+MikaChargeMelon: {
+	DisplayName: 未花记录条调试西瓜
+	Tooltip: 左键调整记录条上限和每次命中的增长量。仅本次世界生效
+}
+
+MikaDomainBanana: {
+	DisplayName: 未花领域计时香蕉
+	Tooltip: 在自己开启的黑洞领域中使用，将计时条设为 80 秒。10 秒后进入终章，可重复使用。
+}
+
 TestItem: {
 	DisplayName: 调试物品
 	Tooltip:
@@ -1466,4 +1476,339 @@ YuukaApplePie: {
 		优香亲手制作的苹果派
 		所有属性中幅度提升，并获得生命回复效果，持续3分钟
 		''' */
+}
+
+OutfitAkoBody: {
+	// DisplayName: Outfit Ako Body
+	// Tooltip: ""
+}
+
+OutfitAkoBoots: {
+	// DisplayName: Outfit Ako Boots
+	// Tooltip: ""
+}
+
+OutfitAkoHead: {
+	// DisplayName: Outfit Ako Head
+	// Tooltip: ""
+}
+
+OutfitArisu2x2Body: {
+	// DisplayName: Outfit Arisu2x2 Body
+	// Tooltip: ""
+}
+
+OutfitArisu2x2Boots: {
+	// DisplayName: Outfit Arisu2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitArisu2x2Head: {
+	// DisplayName: Outfit Arisu2x2 Head
+	// Tooltip: ""
+}
+
+OutfitArisuBody: {
+	// DisplayName: Outfit Arisu Body
+	// Tooltip: ""
+}
+
+OutfitArisuBoots: {
+	// DisplayName: Outfit Arisu Boots
+	// Tooltip: ""
+}
+
+OutfitArisuHead: {
+	// DisplayName: Outfit Arisu Head
+	// Tooltip: ""
+}
+
+OutfitArisuMaid2x2Body: {
+	// DisplayName: Outfit Arisu Maid2x2 Body
+	// Tooltip: ""
+}
+
+OutfitArisuMaid2x2Boots: {
+	// DisplayName: Outfit Arisu Maid2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitArisuMaid2x2Head: {
+	// DisplayName: Outfit Arisu Maid2x2 Head
+	// Tooltip: ""
+}
+
+OutfitAzusaSwimsuit2x2Body: {
+	// DisplayName: Outfit Azusa Swimsuit2x2 Body
+	// Tooltip: ""
+}
+
+OutfitAzusaSwimsuit2x2Boots: {
+	// DisplayName: Outfit Azusa Swimsuit2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitAzusaSwimsuit2x2Head: {
+	// DisplayName: Outfit Azusa Swimsuit2x2 Head
+	// Tooltip: ""
+}
+
+OutfitHoshinoSwimsuit2x2Body: {
+	// DisplayName: Outfit Hoshino Swimsuit2x2 Body
+	// Tooltip: ""
+}
+
+OutfitHoshinoSwimsuit2x2Boots: {
+	// DisplayName: Outfit Hoshino Swimsuit2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitHoshinoSwimsuit2x2Head: {
+	// DisplayName: Outfit Hoshino Swimsuit2x2 Head
+	// Tooltip: ""
+}
+
+OutfitHoshinoSwimsuitCoat2x2Body: {
+	// DisplayName: Outfit Hoshino Swimsuit Coat2x2 Body
+	// Tooltip: ""
+}
+
+OutfitHoshinoSwimsuitCoat2x2Boots: {
+	// DisplayName: Outfit Hoshino Swimsuit Coat2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitHoshinoSwimsuitCoat2x2Head: {
+	// DisplayName: Outfit Hoshino Swimsuit Coat2x2 Head
+	// Tooltip: ""
+}
+
+OutfitKeiBody: {
+	// DisplayName: Outfit Kei Body
+	// Tooltip: ""
+}
+
+OutfitKeiBoots: {
+	// DisplayName: Outfit Kei Boots
+	// Tooltip: ""
+}
+
+OutfitKeiHead: {
+	// DisplayName: Outfit Kei Head
+	// Tooltip: ""
+}
+
+OutfitKisaki2x2Body: {
+	// DisplayName: Outfit Kisaki2x2 Body
+	// Tooltip: ""
+}
+
+OutfitKisaki2x2Boots: {
+	// DisplayName: Outfit Kisaki2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitKisaki2x2Head: {
+	// DisplayName: Outfit Kisaki2x2 Head
+	// Tooltip: ""
+}
+
+OutfitKoharu2x2Body: {
+	// DisplayName: Outfit Koharu2x2 Body
+	// Tooltip: ""
+}
+
+OutfitKoharu2x2Boots: {
+	// DisplayName: Outfit Koharu2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitKoharu2x2Head: {
+	// DisplayName: Outfit Koharu2x2 Head
+	// Tooltip: ""
+}
+
+OutfitKokona2x2Body: {
+	// DisplayName: Outfit Kokona2x2 Body
+	// Tooltip: ""
+}
+
+OutfitKokona2x2Boots: {
+	// DisplayName: Outfit Kokona2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitKokona2x2Head: {
+	// DisplayName: Outfit Kokona2x2 Head
+	// Tooltip: ""
+}
+
+OutfitMidori2x2Body: {
+	// DisplayName: Outfit Midori2x2 Body
+	// Tooltip: ""
+}
+
+OutfitMidori2x2Boots: {
+	// DisplayName: Outfit Midori2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitMidori2x2Head: {
+	// DisplayName: Outfit Midori2x2 Head
+	// Tooltip: ""
+}
+
+OutfitMidoriMaid2x2Body: {
+	// DisplayName: Outfit Midori Maid2x2 Body
+	// Tooltip: ""
+}
+
+OutfitMidoriMaid2x2Boots: {
+	// DisplayName: Outfit Midori Maid2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitMidoriMaid2x2Head: {
+	// DisplayName: Outfit Midori Maid2x2 Head
+	// Tooltip: ""
+}
+
+OutfitMomoi2x2Body: {
+	// DisplayName: Outfit Momoi2x2 Body
+	// Tooltip: ""
+}
+
+OutfitMomoi2x2Boots: {
+	// DisplayName: Outfit Momoi2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitMomoi2x2Head: {
+	// DisplayName: Outfit Momoi2x2 Head
+	// Tooltip: ""
+}
+
+OutfitMomoiMaid2x2Body: {
+	// DisplayName: Outfit Momoi Maid2x2 Body
+	// Tooltip: ""
+}
+
+OutfitMomoiMaid2x2Boots: {
+	// DisplayName: Outfit Momoi Maid2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitMomoiMaid2x2Head: {
+	// DisplayName: Outfit Momoi Maid2x2 Head
+	// Tooltip: ""
+}
+
+OutfitShirokoFirstYear2x2Body: {
+	// DisplayName: Outfit Shiroko First Year2x2 Body
+	// Tooltip: ""
+}
+
+OutfitShirokoFirstYear2x2Boots: {
+	// DisplayName: Outfit Shiroko First Year2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitShirokoFirstYear2x2Head: {
+	// DisplayName: Outfit Shiroko First Year2x2 Head
+	// Tooltip: ""
+}
+
+OutfitYuzuBody: {
+	// DisplayName: Outfit Yuzu Body
+	// Tooltip: ""
+}
+
+OutfitYuzuBoots: {
+	// DisplayName: Outfit Yuzu Boots
+	// Tooltip: ""
+}
+
+OutfitYuzuHead: {
+	// DisplayName: Outfit Yuzu Head
+	// Tooltip: ""
+}
+
+OutfitYuzuMaid2x2Body: {
+	// DisplayName: Outfit Yuzu Maid2x2 Body
+	// Tooltip: ""
+}
+
+OutfitYuzuMaid2x2Boots: {
+	// DisplayName: Outfit Yuzu Maid2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitYuzuMaid2x2Head: {
+	// DisplayName: Outfit Yuzu Maid2x2 Head
+	// Tooltip: ""
+}
+
+OutfitHoshinoAtlas2x2Body: {
+	// DisplayName: Outfit Hoshino Atlas2x2 Body
+	// Tooltip: ""
+}
+
+OutfitHoshinoAtlas2x2Boots: {
+	// DisplayName: Outfit Hoshino Atlas2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitHoshinoAtlas2x2Head: {
+	// DisplayName: Outfit Hoshino Atlas2x2 Head
+	// Tooltip: ""
+}
+
+OutfitMikaAtlas2x2Body: {
+	// DisplayName: Outfit Mika Atlas2x2 Body
+	// Tooltip: ""
+}
+
+OutfitMikaAtlas2x2Boots: {
+	// DisplayName: Outfit Mika Atlas2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitMikaAtlas2x2Head: {
+	// DisplayName: Outfit Mika Atlas2x2 Head
+	// Tooltip: ""
+}
+
+OutfitMikaAtlasHeadTwo2x2Body: {
+	// DisplayName: Outfit Mika Atlas Head Two2x2 Body
+	// Tooltip: ""
+}
+
+OutfitMikaAtlasHeadTwo2x2Boots: {
+	// DisplayName: Outfit Mika Atlas Head Two2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitMikaAtlasHeadTwo2x2Head: {
+	// DisplayName: Outfit Mika Atlas Head Two2x2 Head
+	// Tooltip: ""
+}
+
+OutfitSeiaAtlas2x2Body: {
+	// DisplayName: Outfit Seia Atlas2x2 Body
+	// Tooltip: ""
+}
+
+OutfitSeiaAtlas2x2Boots: {
+	// DisplayName: Outfit Seia Atlas2x2 Boots
+	// Tooltip: ""
+}
+
+OutfitSeiaAtlas2x2Head: {
+	// DisplayName: Outfit Seia Atlas2x2 Head
+	// Tooltip: ""
+}
+
+MeteorRainStaff: {
+	DisplayName: 流星法杖
+	Tooltip: 按住左键召唤流星雨，右键打开或关闭调试面板
 }

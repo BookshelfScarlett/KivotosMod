@@ -10,7 +10,7 @@ public static class TabletWeaponReset
 {
     public static bool TryReset(Player player, int slot, int expectedType, int expectedLevel, out string message)
     {
-        message = "重置失败：请选择快捷栏中的学员武器，并将开发者重置器放在背包中。";
+        message = "Weapon.ResetFail";
         if (Main.netMode == NetmodeID.MultiplayerClient || player == null || !player.active || player.dead
             || slot < 0 || slot >= 10 || !player.HasItem(ModContent.ItemType<WeaponLevelResetter>())) return false;
         Item item = player.inventory[slot];
@@ -19,13 +19,13 @@ public static class TabletWeaponReset
         if (data.Level != expectedLevel) return false;
         if (data.Level == 1)
         {
-            message = "这把武器已经是 Lv.1。";
+            message = "Weapon.MinFail";
             return false;
         }
         data.Level = 1;
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, player.whoAmI, slot);
-        message = $"{item.Name} 已恢复为 Lv.1。";
+        message = "Weapon.Reset";
         return true;
     }
 
@@ -35,7 +35,7 @@ public static class TabletWeaponReset
         int slot = player.selectedItem;
         if (slot < 0 || slot >= 10 || player.inventory[slot].ModItem is not StudentWeaponClass)
         {
-            Main.NewText("请先选中快捷栏中的学员武器，再右键背包里的开发者重置器。");
+            Main.NewText(KText.Get("Weapon.ResetHint"));
             return;
         }
         Item item = player.inventory[slot];
@@ -44,7 +44,7 @@ public static class TabletWeaponReset
         else
         {
             TryReset(player, slot, item.type, level, out string message);
-            Main.NewText(message);
+            Main.NewText(KText.WeaponResult(message, item.type, item.GetGlobalItem<TabletWeaponLevel>().Level));
         }
     }
 }

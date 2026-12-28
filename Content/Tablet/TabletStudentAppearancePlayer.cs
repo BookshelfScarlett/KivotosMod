@@ -1,4 +1,5 @@
-﻿using KivotosMod.Content.Items.Vanity.NpcSpritePack;
+using KivotosMod.Content.Items.Vanity.NpcSpritePack;
+using KivotosMod.Content.Items.Vanity.StudentOutfitPack;
 using KivotosMod.Content.Items.Vanity;
 using KivotosMod.Content.Items.Vanity.Hina;
 using KivotosMod.Content.Items.Vanity.Noa;
@@ -120,10 +121,12 @@ public sealed class TabletStudentAppearancePlayer : ModPlayer
         || IsMutsukiAppearance || MutsukiVanitySet.FullSetVisible(Player)
         || IsNozomiAppearance || NozomiVanitySet.FullSetVisible(Player)
         || IsNagisaAppearance || NagisaVanitySet.FullSetVisible(Player)
-        || IsSeiaAppearance || SeiaVanitySet.FullSetVisible(Player);
+        || IsSeiaAppearance || SeiaVanitySet.FullSetVisible(Player)
+        || StudentOutfitPlayer.FullSetVisible(Player);
 
     public void Select(TabletStudentId student)
     {
+        if (!IsFormationStudent(student)) return;
         SelectedStudent = student;
         HasSelection = true;
     }
@@ -133,13 +136,13 @@ public sealed class TabletStudentAppearancePlayer : ModPlayer
         HasSelection = false;
     }
 
-    internal static bool IsFormationStudent(TabletStudentId student) => student is
-        TabletStudentId.Yuuka or TabletStudentId.Hina or TabletStudentId.Noa
-        or TabletStudentId.Shiroko or TabletStudentId.Hoshino
-        or TabletStudentId.Ibuki or TabletStudentId.Iroha or TabletStudentId.Hikari or TabletStudentId.Mika
-        or TabletStudentId.Haruka or TabletStudentId.Kayoko or TabletStudentId.Mutsuki or TabletStudentId.Nozomi
-        or TabletStudentId.Nagisa or TabletStudentId.Seia
-        or TabletStudentId.Mika2x2 or TabletStudentId.Yuuka2x2 or TabletStudentId.Ibuki2x2 or TabletStudentId.Iroha2x2 or TabletStudentId.Hikari2x2 or TabletStudentId.Himari2x2 or TabletStudentId.Ako2x2 or TabletStudentId.Mutsuki2x2 or TabletStudentId.GehennaStudent2x2 or TabletStudentId.Haruka2x2 or TabletStudentId.Nonomi2x2 or TabletStudentId.Serika2x2 or TabletStudentId.Koyuki2x2 or TabletStudentId.Kayoko2x2 or TabletStudentId.Aru2x2 or TabletStudentId.Megu2x2 or TabletStudentId.Hina2x2 or TabletStudentId.Shiroko2x2 or TabletStudentId.Nozomi2x2 or TabletStudentId.Hoshino2x2 or TabletStudentId.Noa2x2 or TabletStudentId.Akari2x2 or TabletStudentId.MeguSauna2x2 or TabletStudentId.MeguSaunaSmile2x2 ;
+    internal static bool IsFormationStudent(TabletStudentId student)
+    {
+        if (student == TabletStudentId.MeguSaunaSmile2x2) return true;
+        foreach (var entry in TabletStudentCatalog.FormationStudents)
+            if (entry.Id == student) return true;
+        return false;
+    }
 
     internal void ReceiveSelection(bool hasSelection, TabletStudentId student)
     {
@@ -176,7 +179,7 @@ public sealed class TabletStudentAppearancePlayer : ModPlayer
     {
         HasSelection = tag.GetBool(nameof(HasSelection));
         byte raw = tag.ContainsKey(nameof(SelectedStudent)) ? tag.GetByte(nameof(SelectedStudent)) : (byte)TabletStudentId.Yuuka;
-        TabletStudentId decoded = raw <= (byte)TabletStudentId.MeguSaunaSmile2x2 ? (TabletStudentId)raw : TabletStudentId.Yuuka;
+        TabletStudentId decoded = TabletStudentCatalog.MigrateOutfit((TabletStudentId)raw);
 
         // Keep old save values stable (Arona=3, Sora=4, Plana=5) and reject
         // companion-only values in Formation. Hina is the new value 6.
@@ -200,6 +203,88 @@ public sealed class TabletStudentAppearancePlayer : ModPlayer
     {
         if (HasSelection) switch (SelectedStudent)
         {
+            case TabletStudentId.Arisu:
+                target.head = ModContent.GetInstance<OutfitArisuHead>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitArisuBody>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitArisuBoots>().Item.legSlot;
+                return;
+            case TabletStudentId.Kei:
+                target.head = ModContent.GetInstance<OutfitKeiHead>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitKeiBody>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitKeiBoots>().Item.legSlot;
+                return;
+            case TabletStudentId.Ako:
+                target.head = ModContent.GetInstance<OutfitAkoHead>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitAkoBody>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitAkoBoots>().Item.legSlot;
+                return;
+            case TabletStudentId.Yuzu:
+                target.head = ModContent.GetInstance<OutfitYuzuHead>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitYuzuBody>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitYuzuBoots>().Item.legSlot;
+                return;
+            case TabletStudentId.Arisu2x2:
+                target.head = ModContent.GetInstance<OutfitArisu2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitArisu2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitArisu2x2Boots>().Item.legSlot;
+                return;
+            case TabletStudentId.Kisaki2x2:
+                target.head = ModContent.GetInstance<OutfitKisaki2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitKisaki2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitKisaki2x2Boots>().Item.legSlot;
+                return;
+            case TabletStudentId.Koharu2x2:
+                target.head = ModContent.GetInstance<OutfitKoharu2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitKoharu2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitKoharu2x2Boots>().Item.legSlot;
+                return;
+            case TabletStudentId.Midori2x2:
+                target.head = ModContent.GetInstance<OutfitMidori2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitMidori2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitMidori2x2Boots>().Item.legSlot;
+                return;
+            case TabletStudentId.Momoi2x2:
+                target.head = ModContent.GetInstance<OutfitMomoi2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitMomoi2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitMomoi2x2Boots>().Item.legSlot;
+                return;
+            case TabletStudentId.Kokona2x2:
+                target.head = ModContent.GetInstance<OutfitKokona2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitKokona2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitKokona2x2Boots>().Item.legSlot;
+                return;
+            case TabletStudentId.ShirokoFirstYear2x2:
+                target.head = ModContent.GetInstance<OutfitShirokoFirstYear2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitShirokoFirstYear2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitShirokoFirstYear2x2Boots>().Item.legSlot;
+                return;
+            case TabletStudentId.HoshinoSwimsuit2x2:
+                target.head = ModContent.GetInstance<OutfitHoshinoSwimsuit2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitHoshinoSwimsuit2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitHoshinoSwimsuit2x2Boots>().Item.legSlot;
+                return;
+            case TabletStudentId.HoshinoSwimsuitCoat2x2:
+                target.head = ModContent.GetInstance<OutfitHoshinoSwimsuitCoat2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitHoshinoSwimsuitCoat2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitHoshinoSwimsuitCoat2x2Boots>().Item.legSlot;
+                return;
+            case TabletStudentId.AzusaSwimsuit2x2:
+                target.head = ModContent.GetInstance<OutfitAzusaSwimsuit2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitAzusaSwimsuit2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitAzusaSwimsuit2x2Boots>().Item.legSlot;
+                return;
+
+            case TabletStudentId.SeiaAtlas2x2:
+                target.head = ModContent.GetInstance<OutfitSeiaAtlas2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitSeiaAtlas2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitSeiaAtlas2x2Boots>().Item.legSlot;
+                return;
+            case TabletStudentId.HoshinoAtlas2x2:
+                target.head = ModContent.GetInstance<OutfitHoshinoAtlas2x2Head>().Item.headSlot;
+                target.body = ModContent.GetInstance<OutfitHoshinoAtlas2x2Body>().Item.bodySlot;
+                target.legs = ModContent.GetInstance<OutfitHoshinoAtlas2x2Boots>().Item.legSlot;
+                return;
+
             case TabletStudentId.Himari2x2:
                 target.head=ModContent.GetInstance<PackHimari2x2Head>().Item.headSlot;
                 target.body=ModContent.GetInstance<PackHimari2x2Body>().Item.bodySlot;
@@ -415,7 +500,8 @@ public sealed class TabletStudentAppearancePlayer : ModPlayer
     // The vanilla Player.legFrame is animation state, not just draw state. Modifying it
     // in FrameEffects makes the NEXT vanilla walk tick start from the mirrored frame.
     // The temporary override below is scoped to drawing and always restored afterwards.
-    private Rectangle _originalLegFrame;
+    private Rectangle _originalLegFrame, _originalBodyFrame;
+    private bool _standingOnChair;
     private bool _legFrameOverriddenForDraw;
 
     private void RestoreLegFrameAfterDraw()
@@ -423,6 +509,8 @@ public sealed class TabletStudentAppearancePlayer : ModPlayer
         if (!_legFrameOverriddenForDraw)
             return;
 
+        if (_standingOnChair) Player.bodyFrame = _originalBodyFrame;
+        _standingOnChair = false;
         Player.legFrame = _originalLegFrame;
         _legFrameOverriddenForDraw = false;
     }
@@ -446,11 +534,34 @@ public sealed class TabletStudentAppearancePlayer : ModPlayer
         // Never accumulate edits to the real walking animation or change gameplay movement.
         RestoreLegFrameAfterDraw();
         Player target = drawInfo.drawPlayer;
+        // Auto-pause may cache the vanilla hair flags before DrawEffects restores the outfit.
+        if (HasSelection) ApplyStudentVisualSlots(target);
+        if (target.head > 0 && !Terraria.ID.ArmorIDs.Head.Sets.DrawHead[target.head] &&
+            EquipLoader.GetEquipTexture(EquipType.Head, target.head)?.Item?.Mod == Mod)
+        {
+            drawInfo.fullHair = drawInfo.hatHair = drawInfo.backHairDraw = false;
+            drawInfo.drawsBackHairWithoutHeadgear = false;
+            drawInfo.hideHair = true;
+        }
         if (target == Player && !target.dead && UsesStudentOutfit())
         {
             // Keep the whole outfit in one native draw transform while resting.
             if (drawInfo.isSleeping && !drawInfo.headOnlyRender)
                 drawInfo.rotation = -target.direction * MathHelper.PiOver2;
+            if (drawInfo.isSitting && !target.mount.Active && !drawInfo.headOnlyRender && !drawInfo.isSleeping)
+            {
+                _originalLegFrame = target.legFrame;
+                _originalBodyFrame = target.bodyFrame;
+                _legFrameOverriddenForDraw = _standingOnChair = true;
+                drawInfo.isSitting = false;
+                // BoringSetup already copied the chair's extra torso lift into
+                // the draw set. Leaving it here splits upper layers from legs.
+                drawInfo.torsoOffset = drawInfo.seatYOffset = 0f;
+                drawInfo.sittingIndex = -1;
+                target.bodyFrame.Y = target.legFrame.Y = 0;
+                drawInfo.Position.Y -= 16f * target.gravDir;
+                return;
+            }
             // Broom's native sitting slicer discards the skirt's upper pixels.
             // Use the complete standing leg frame, aligned to the unchanged torso.
             if (target.mount.Active && target.mount.Type == Terraria.ID.MountID.WitchBroom)
