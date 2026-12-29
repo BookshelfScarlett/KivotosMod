@@ -1,5 +1,39 @@
-/.vs
-/obj
-/bin
-/bin
-/bin
+# IDE settings and build output
+.vs/
+.vscode/
+.idea/
+bin/
+obj/
+*.user
+*.suo
+*.sln.docstates
+*.tmod
+*.tmod.bak
+*.log
+*.tmp
+*.bak
+*.zip
+*.7z
+*.rar
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Keep the local asset pipeline out of Git. Content/Items/Tools is part of the mod.
+/Tools/
+/TestResults/
+__pycache__/
+*.py[cod]
+
+# Local work notes, exports and saves
+/MODLOG.md
+/*_CHANGELOG.md
+/MIKA_DOMAIN_REVISION*.md
+/README-*.txt
+*.plr
+*.tplr
+*.wld
+*.twld
+.env
+.env.*
+!.env.example

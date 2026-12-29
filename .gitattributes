@@ -1,2 +1,21 @@
-# Auto detect text files and perform LF normalization
 * text=auto
+*.cs text eol=lf
+*.csproj text eol=lf
+*.slnx text eol=lf
+*.props text eol=lf
+*.hjson text eol=lf
+*.json text eol=lf
+*.fx text eol=lf
+*.md text eol=lf
+*.ps1 text eol=lf
+*.txt text eol=lf
+
+# tModLoader reads these assets directly. Preserve their exact bytes.
+*.bin binary
+*.frames binary
+*.fxc binary
+*.mp4 binary
+*.ogg binary
+*.png binary
+*.wav binary
+*.xnb binary

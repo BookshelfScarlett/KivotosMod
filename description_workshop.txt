@@ -1,1 +1,13 @@
-This description will show up on the steam page, check out https://steamcommunity.com/comment/Guide/formattinghelp.
+[h1]KivotosMod[/h1]
+在泰拉瑞亚中使用《蔚蓝档案》主题的学员武器、时装与技能。
+
+[h2]如何开始[/h2]
+打开背包，左键点击平板图标进入什亭之匣，按住右键可拖动图标。也可以在工作台用 10 个玻璃和 1 颗坠落之星制作实体平板，选中时打开，切换物品时关闭。
+
+[h2]主要内容[/h2]
+[list]
+[*]通过平板管理学员外观、收藏商品、收取邮件与升级武器。
+[*]商店订单由无人机配送，购买后留意空投包裹。
+[*]学员武器达到 5 级后可使用护盾。满级未花专武还可积攒能量开启 EX 领域。
+[*]模组设置支持中文、英语、日语和韩语。
+[/list]

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
@@ -145,7 +145,7 @@ public sealed partial class TabletUiSystem
         DrawUpgradeGrayPanel(sb, WeaponLeftPanel, layout);
         DrawUpgradeGrayPanel(sb, WeaponRightPanel, layout);
         DrawNineSlice(sb, _formationNameplateBackground.Value, WeaponTitleRect, layout, Color.White);
-        DrawUpgradeLabel(sb, "武器列表", new Rectangle(52, 80, 182, 22), Color.White, layout, .4f, true);
+        DrawUpgradeLabel(sb, KText.Get("Weapon.List"), new Rectangle(52, 80, 182, 22), Color.White, layout, .4f, true);
         var slots = WeaponSlots();
         _weaponScroll = Math.Clamp(_weaponScroll, 0, Math.Max(0, slots.Count - 6));
         DrawClippedList(sb, layout, WeaponListRect, () =>
@@ -163,10 +163,10 @@ public sealed partial class TabletUiSystem
                 Rectangle star = WeaponFavoriteRect(row);
                 DrawFavoriteIcon(sb, star, Preferences.IsFavoriteWeapon(weapon.type), false, layout);
                 if (WeaponListRect.Contains(mouse.ToPoint()) && star.Contains(mouse.ToPoint()))
-                    Main.instance.MouseText(Preferences.IsFavoriteWeapon(weapon.type) ? "取消武器收藏" : "收藏武器并置顶");
+                    Main.instance.MouseText(Preferences.IsFavoriteWeapon(weapon.type) ? KText.Get("Weapon.Unfavorite") : KText.Get("Weapon.Favorite"));
             }
         });
-        if (slots.Count == 0) DrawUpgradeLabel(sb, "背包中没有学员武器", new Rectangle(52, 212, 182, 30), Color.White, layout, .34f, true);
+        if (slots.Count == 0) DrawUpgradeLabel(sb, KText.Get("Weapon.Empty"), new Rectangle(52, 212, 182, 30), Color.White, layout, .34f, true);
         Rectangle preview = new(260, 82, 272, 86);
         Rectangle stats = new(260, 174, 272, 104);
         Rectangle materials = new(260, 284, 272, 86);
@@ -178,7 +178,7 @@ public sealed partial class TabletUiSystem
         DrawNineSlice(sb, _formationSelectButton.Value, WeaponUpgradeButton, layout,
             enabled ? Color.White : Color.White * .36f, 8, new Rectangle((hover ? 1 : 0) * frameWidth, 0, frameWidth, _formationSelectButton.Value.Height));
         if (!enabled) DrawSolid(sb, new Rectangle(268, 382, 256, 18), Color.Black * .3f, layout);
-        DrawUpgradeLabel(sb, "升级", new Rectangle(268, 378, 256, 25), enabled ? Color.White : Color.LightGray, layout, .38f, true);
+        DrawUpgradeLabel(sb, KText.Get("Weapon.Upgrade"), new Rectangle(268, 378, 256, 25), enabled ? Color.White : Color.LightGray, layout, .38f, true);
         if (item == null) return;
         int level = item.GetGlobalItem<TabletWeaponLevel>().Level;
         int next = level + 1;
@@ -187,18 +187,18 @@ public sealed partial class TabletUiSystem
         Rectangle shieldIcon = new(preview.Right - 31, preview.Bottom - 29, 24, 24);
         sb.Draw(global::KivotosMod.Content.Skills.WeaponShieldVisuals.Texture("Icon"), layout.ToScreen(shieldIcon),
             level >= 5 ? Color.White : Color.White * .25f);
-        if (shieldIcon.Contains(mouse.ToPoint())) Main.instance.MouseText(level >= 5 ? "护盾技能已解锁（默认鼠标中键）" : "武器Lv.5解锁护盾技能");
+        if (shieldIcon.Contains(mouse.ToPoint())) Main.instance.MouseText(level >= 5 ? KText.Get("Weapon.Shield") : KText.Get("Weapon.Unlock"));
         Player player = Main.LocalPlayer;
-        string damageLabel = item.DamageType == DamageClass.Magic ? "魔法伤害" : "远程伤害";
-        DrawUpgradeLabel(sb, $"{damageLabel}：{player.GetWeaponDamage(item)}    暴击率：{player.GetWeaponCrit(item):0.##}%", new Rectangle(268, 179, 256, 18), Color.White, layout, .32f);
-        DrawUpgradeLabel(sb, $"击退：{item.knockBack:0.##}    射速：{3600f / Math.Max(1, item.useTime):0} 发/分钟 (RPM)", new Rectangle(268, 199, 256, 18), Color.White, layout, .32f);
-        DrawUpgradeLabel(sb, "特殊效果：保留武器原有效果", new Rectangle(268, 222, 256, 18), Color.White, layout, .31f);
+        string damageLabel = item.DamageType == DamageClass.Magic ? KText.Get("Weapon.Magic") : KText.Get("Weapon.Ranged");
+        DrawUpgradeLabel(sb, KText.Format("Weapon.Damage", damageLabel, player.GetWeaponDamage(item), player.GetWeaponCrit(item)), new Rectangle(268, 179, 256, 18), Color.White, layout, .32f);
+        DrawUpgradeLabel(sb, KText.Format("Weapon.Speed", item.knockBack, 3600f / Math.Max(1, item.useTime)), new Rectangle(268, 199, 256, 18), Color.White, layout, .32f);
+        DrawUpgradeLabel(sb, KText.Get("Weapon.Special"), new Rectangle(268, 222, 256, 18), Color.White, layout, .31f);
         if (level == 10)
         {
-            DrawUpgradeLabel(sb, "已达到最高等级", new Rectangle(268, 291, 256, 22), Color.White, layout, .35f);
+            DrawUpgradeLabel(sb, KText.Get("Weapon.Max"), new Rectangle(268, 291, 256, 22), Color.White, layout, .35f);
             return;
         }
-        DrawUpgradeLabel(sb, "需要击败：" + TabletWeaponUpgrade.BossNames[next], new Rectangle(268, 252, 256, 18), TabletWeaponUpgrade.BossUnlocked(next) ? Color.White : Color.Salmon, layout, .30f);
+        DrawUpgradeLabel(sb, KText.Format("Weapon.Boss", KText.Get("Boss." + next)), new Rectangle(268, 252, 256, 18), TabletWeaponUpgrade.BossUnlocked(next) ? Color.White : Color.Salmon, layout, .30f);
         var recipe = ((StudentWeaponClass)item.ModItem).UpgradeMaterials(next);
         for (int i = 0; i < recipe.Length; i++)
         {
@@ -212,6 +212,6 @@ public sealed partial class TabletUiSystem
         }
         long cost = TabletWeaponUpgrade.Cost(next);
         DrawTinyIcon(sb, _creditIcon.Value, new Rectangle(268, 348, 14, 9), layout);
-        DrawUpgradeLabel(sb, $"联合币：{cost:N0}", new Rectangle(287, 343, 236, 20), TabletWallet.GetTotalCredits(player) >= cost ? Color.White : Color.Salmon, layout, .32f);
+        DrawUpgradeLabel(sb, KText.Format("Weapon.Credits", cost), new Rectangle(287, 343, 236, 20), TabletWallet.GetTotalCredits(player) >= cost ? Color.White : Color.Salmon, layout, .32f);
     }
 }

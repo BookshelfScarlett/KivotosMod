@@ -1,4 +1,4 @@
-﻿namespace KivotosMod.Cores.ParticlesECS
+namespace KivotosMod.Cores.ParticlesECS
 {
     public static class ECSMethod
     {
@@ -95,6 +95,7 @@
             particleDate = ECSParticleDataManager.TempleParticle;
 
             particleDate.Lifetime = timeLeft;
+            particleDate.MikaCapture = 0;
             particleDate.Active = true;
             particleDate.Type = Type;
             particleDate.whoAmI = ECSParticleDataManager.activePoint_Nonmult;

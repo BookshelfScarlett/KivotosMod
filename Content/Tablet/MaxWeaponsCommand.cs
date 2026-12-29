@@ -10,7 +10,7 @@ public sealed class MaxWeaponsCommand : ModCommand
     public override string Command => "maxweapons";
     public override CommandType Type => CommandType.World;
     public override string Usage => "/maxweapons";
-    public override string Description => "作弊：将背包及快捷栏内全部学员武器直接升至10级，不消耗材料或信用点";
+    public override string Description => KText.Get("Dev.Max");
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
@@ -30,7 +30,7 @@ public sealed class MaxWeaponsCommand : ModCommand
                 NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, player.whoAmI, slot);
         }
         caller.Reply(changed > 0
-            ? $"作弊升级完成：{changed} 把学员武器已升至 Lv.10，未消耗材料或信用点。"
-            : "背包中没有需要升级的学员武器（已满级或不支持等级系统）。");
+            ? KText.Format("Dev.Done", changed)
+            : KText.Get("Dev.None"));
     }
 }

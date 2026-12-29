@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -82,13 +82,13 @@ public sealed class WeaponShieldVisuals : ModSystem
         Vector2 position = new(Main.screenWidth - 310, Main.screenHeight - 110);
         Color color = state.CooldownLeft == 0 ? Color.White : new Color(100, 125, 150);
         Main.spriteBatch.Draw(Texture("Icon"), new Rectangle((int)position.X, (int)position.Y, 40, 40), color);
-        string label = state.Active ? $"{state.Health}/100" : state.CooldownLeft > 0 ? $"{(state.CooldownLeft + 59) / 60}s" : "就绪";
+        string label = state.Active ? $"{state.Health}/100" : state.CooldownLeft > 0 ? $"{(state.CooldownLeft + 59) / 60}s" : KText.Get("Shield.Ready");
         Utils.DrawBorderString(Main.spriteBatch, label, position + new Vector2(20, 43), Color.White, .65f, .5f);
         var keys = WeaponShieldPlayer.ShieldKey?.GetAssignedKeys();
-        string key = keys != null && keys.Count > 0 ? keys[0] : "未绑定";
+        string key = keys != null && keys.Count > 0 ? keys[0] : KText.Get("Shield.Unbound");
         Utils.DrawBorderString(Main.spriteBatch, key, position + new Vector2(20, -16), Color.LightBlue, .55f, .5f);
         if (new Rectangle((int)position.X, (int)position.Y, 40, 40).Contains(Main.MouseScreen.ToPoint()))
-            Main.instance.MouseText("护盾：吸收100伤害，持续10秒，冷却20秒");
+            Main.instance.MouseText(KText.Get("Shield.Help"));
         return true;
     }
 }

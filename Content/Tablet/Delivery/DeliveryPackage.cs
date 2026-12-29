@@ -76,7 +76,7 @@ public sealed class DeliveryPackage : ModItem
         if (_contents.Count == 0)
             return;
 
-        TooltipLine header = new(Mod, "DeliveryPackageContents", $"无人机包裹 · {_contents.Count} 个物品堆");
+        TooltipLine header = new(Mod, "DeliveryPackageContents", KText.Format("Shop.Package", _contents.Count));
         tooltips.Add(header);
 
         int shown = 0;

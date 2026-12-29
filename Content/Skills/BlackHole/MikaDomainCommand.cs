@@ -6,8 +6,8 @@ public sealed class MikaDomainCommand : ModCommand
 {
     public override string Command=>"mikadomain";
     public override CommandType Type=>CommandType.Chat;
-    public override string Usage=>"/mikadomain [on|off|tools|tune|apple|peach|paint|stats|resonance] 或 /mikadomain demo [polar|remap|scope|open]";
-    public override string Description=>"未花黑洞领域测试";
+    public override string Usage=>"/mikadomain [on|off|tools|banana|tune|apple|peach|paint|stats|resonance] / /mikadomain demo [polar|remap|scope|open]";
+    public override string Description=>KText.Get("Mika.Test");
     public override void Action(CommandCaller caller,string input,string[] args)
     {
         string action=args.Length==0?"tools":args[0];
@@ -34,7 +34,10 @@ public sealed class MikaDomainCommand : ModCommand
             caller.Player.QuickSpawnItem(caller.Player.GetSource_GiftOrReward(),ModContent.ItemType<MikaDomainTuningApple>());
             caller.Player.QuickSpawnItem(caller.Player.GetSource_GiftOrReward(),ModContent.ItemType<MikaDomainCrystal>());
             caller.Player.QuickSpawnItem(caller.Player.GetSource_GiftOrReward(),ModContent.ItemType<MikaShatterPeach>());
-            caller.Player.QuickSpawnItem(caller.Player.GetSource_GiftOrReward(),ModContent.ItemType<MikaOpeningGrenade>());return;
+            caller.Player.QuickSpawnItem(caller.Player.GetSource_GiftOrReward(),ModContent.ItemType<MikaOpeningGrenade>());
+        }
+        if(action is "tools" or "banana"){
+            caller.Player.QuickSpawnItem(caller.Player.GetSource_GiftOrReward(),ModContent.ItemType<MikaDomainBanana>());return;
         }
         Main.NewText(Usage);
     }

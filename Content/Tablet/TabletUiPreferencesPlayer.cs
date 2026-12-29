@@ -145,7 +145,9 @@ public sealed class TabletUiPreferencesPlayer : ModPlayer
         FavoriteProducts.Clear();
         FavoriteWeapons.Clear();
         foreach (string key in tag.GetList<string>("FavoriteWeapons")) FavoriteWeapons.Add(key);
-        foreach (int id in tag.GetList<int>("FavoriteStudents")) FavoriteStudents.Add(id);
+        foreach (int id in tag.GetList<int>("FavoriteStudents"))
+            if (id is >= 0 and <= byte.MaxValue)
+                FavoriteStudents.Add((int)TabletStudentCatalog.MigrateOutfit((TabletStudentId)id));
         foreach (string key in tag.GetList<string>("FavoriteProducts")) FavoriteProducts.Add(key);
         _scaleIndex = tag.ContainsKey(nameof(_scaleIndex))
             ? Math.Clamp(tag.GetInt(nameof(_scaleIndex)), 0, ScalePresets.Length - 1)

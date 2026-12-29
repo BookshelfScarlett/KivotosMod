@@ -1,0 +1,50 @@
+{
+  "trail": {
+    "width": 89,
+    "height": 425,
+    "columns": 22,
+    "rows": 4,
+    "frames": 240,
+    "pages": 3,
+    "pivot": [
+      45,
+      409
+    ]
+  },
+  "star": {
+    "width": 128,
+    "height": 128,
+    "columns": 15,
+    "rows": 15,
+    "frames": 180,
+    "pages": 1,
+    "pivot": [
+      64,
+      64
+    ]
+  },
+  "glow": {
+    "width": 128,
+    "height": 128,
+    "columns": 1,
+    "rows": 15,
+    "frames": 1,
+    "pages": 1,
+    "pivot": [
+      64,
+      64
+    ]
+  },
+  "mask": {
+    "width": 89,
+    "height": 425,
+    "columns": 22,
+    "rows": 4,
+    "frames": 30,
+    "pages": 1,
+    "pivot": [
+      45,
+      409
+    ]
+  }
+}

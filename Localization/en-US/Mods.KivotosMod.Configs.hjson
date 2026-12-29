@@ -1,10 +1,25 @@
 KivotosClientConfig: {
+	ModLanguage: {
+		Label: Mod language
+		Tooltip: Auto follows tModLoader and uses English for unsupported languages. Only mod text changes.
+	}
+
 	StudentWeaponDamageMultiplier: {
 		Label: Student weapon damage multiplier
 		Tooltip: Scales level-one base damage from 0.30 to 20.00. Default: 1.00.
 	}
 
 	DisplayName: Kivotos Client Config
+
+	MikaDomainTerrain: {
+		Label: Mika EX terrain
+		Tooltip: Applies when a domain opens. Everyone follows the caster. World tiles are preserved.
+	}
+
+	MikaExAnimation: {
+		Label: Mika EX animation
+		Tooltip: Once a day plays the full movie on the first cast after 4 AM local time, then the short movie. In multiplayer the caster chooses the version.
+	}
 
 	SupernovaVoice: {
 		Label: Supernova voice
@@ -38,6 +53,18 @@ KivotosClientConfig: {
 }
 
 Enums: {
+	MikaTerrainMode: {
+		SwallowAll.Label: Swallow all tiles
+		KeepPlatforms.Label: Swallow all except platforms
+		KeepAll.Label: Keep all tiles
+	}
+
+	MikaExVersion: {
+		Original.Label: Original
+		Short.Label: Short
+		Daily.Label: Once a day
+	}
+
 	SupernovaVoiceLanguage: {
 		None.Label: Off
 		Japanese.Label: Japanese
@@ -68,4 +95,71 @@ SupernovaVoiceLanguage: {
 		Label: Korean
 		Tooltip: ""
 	}
+}
+
+MikaTerrainMode: {
+	SwallowAll: {
+		Label: Swallow all tiles
+		Tooltip: ""
+	}
+
+	KeepPlatforms: {
+		Label: Swallow all except platforms
+		Tooltip: ""
+	}
+
+	KeepAll: {
+		Label: Keep all tiles
+		Tooltip: ""
+	}
+
+	Tooltip: ""
+}
+
+MikaExVersion: {
+	Tooltip: ""
+
+	Original: {
+		Label: Original
+		Tooltip: ""
+	}
+
+	Short: {
+		Label: Short
+		Tooltip: ""
+	}
+
+	Daily: {
+		Label: Once a day
+		Tooltip: ""
+	}
+}
+
+KivotosLanguage: {
+	Auto: {
+		Label: Auto
+		Tooltip: ""
+	}
+
+	Chinese: {
+		Label: 简体中文
+		Tooltip: ""
+	}
+
+	English: {
+		Label: English
+		Tooltip: ""
+	}
+
+	Japanese: {
+		Label: 日本語
+		Tooltip: ""
+	}
+
+	Korean: {
+		Label: 한국어
+		Tooltip: ""
+	}
+
+	Tooltip: ""
 }

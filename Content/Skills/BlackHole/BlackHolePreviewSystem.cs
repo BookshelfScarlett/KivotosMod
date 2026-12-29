@@ -1,16 +1,19 @@
 using System;
 using Terraria.Audio;
+using Terraria.Graphics.Effects;
 using Microsoft.Xna.Framework.Graphics;
-using MonoMod.Cil;
+using System.Collections.Generic;
+using KivotosMod.Cores;
+using KivotosMod.Cores.PixelatedRender;
+using KivotosMod.Globals.Database.Enums;
 using Terraria;
-using Terraria.GameContent.Events;
 using Terraria.ModLoader;
 using KivotosMod.Globals.Configs;
 
 namespace KivotosMod.Content.Skills.BlackHole;
 
 [Autoload(Side = ModSide.Client)]
-public sealed class BlackHolePreviewSystem : ModSystem
+public sealed class BlackHolePreviewSystem : ModSystem, IPixelatedRenderer
 {
     internal static bool Enabled { get; private set; }
     internal static int Ticks { get; private set; }
@@ -35,18 +38,28 @@ public sealed class BlackHolePreviewSystem : ModSystem
     private MikaDomainSilhouette _silhouette;
     private MikaShatter _shatter;
     private MikaDomainMusic _music;
+    private MikaFinalPresentation _finale;
     private Vector2 _lastAlivePosition;
     private int _openingSerial=-1, _localOpening=-1, _lastOpeningTick=-1;
     private bool _openingParticipant;
     private bool _captureAttempted;
+    private bool _presenting;
 
     public override void Load()
     {
         _environment=new MikaDomainEnvironment();
         _silhouette=new MikaDomainSilhouette();
         _music=new MikaDomainMusic();
-        On_Main.DoDraw+=DrawDomainFrame;
-        IL_Main.DoDraw+=InsertDomainDraws;
+        KivotosDrawLayersManager.PrepareFrame += PrepareFrame;
+        KivotosDrawLayersManager.BeginScene += BeginScene;
+        On_FilterManager.EndCapture += EndSceneCapture;
+        KivotosDrawLayersManager.BeforeTiles += DrawComposite;
+        KivotosDrawLayersManager.BeforeEntities += BeginSilhouette;
+        KivotosDrawLayersManager.AfterTerrain += _silhouette.EndTerrain;
+        KivotosDrawLayersManager.AfterEntities += _silhouette.End;
+        KivotosDrawLayersManager.FinishFrame += FinishFrame;
+        KivotosDrawLayersManager.AboveInterface += DrawAboveInterface;
+        PixelatedRenderManager.CollectBeforeProjectiles += CollectSparks;
     }
     public override void PostSetupContent()
     {
@@ -55,6 +68,12 @@ public sealed class BlackHolePreviewSystem : ModSystem
             if(Main.dedServ)return;
             _domain??=new MikaDomainRenderer();
             _domain.Preload();
+            var screen = KivotosDrawLayersManager.Screen;
+            screen.BeforeTiles.Preallocate();
+            screen.AboveInterface.Preallocate();
+            foreach (string asset in new[] { "DomainIcon", "FlightIcon" })
+                ModContent.Request<Texture2D>("KivotosMod/Assets/Skills/MikaDomain/Resonance/" + asset,
+                    ReLogic.Content.AssetRequestMode.ImmediateLoad);
             var device=Main.graphics.GraphicsDevice;
             _shatter??=new MikaShatter(device);
             var present=device.PresentationParameters;
@@ -62,6 +81,7 @@ public sealed class BlackHolePreviewSystem : ModSystem
             _shatter.PrepareCapture(present.BackBufferWidth,present.BackBufferHeight);
             _shatter.Prepare(present.BackBufferWidth,present.BackBufferHeight,.05f,MikaShatter.Defaults);
             _music.Load(Mod);
+            _finale ??= new MikaFinalPresentation(Mod);
             _cues=MikaResonanceRenderer.ReadAudio();
             foreach(var cue in _cues)
                 ModContent.Request<Microsoft.Xna.Framework.Audio.SoundEffect>(
@@ -116,10 +136,10 @@ public sealed class BlackHolePreviewSystem : ModSystem
     {
         Reset();_openingSerial=_localOpening=_lastOpeningTick=-1;
         _openingParticipant=false;_lastAlivePosition=Main.LocalPlayer.Center;
-        _music?.Reset();_shatter?.ClearCapture();
+        _music?.Reset();_shatter?.ClearCapture();_finale?.Reset();
     }
 
-    public override void PostUpdateEverything()
+    internal void UpdateVisuals()
     {
         if(Main.gameMenu || Main.gamePaused)return;
         Player viewer=Main.LocalPlayer;
@@ -127,6 +147,8 @@ public sealed class BlackHolePreviewSystem : ModSystem
         else if(viewer.lastDeathPostion!=Vector2.Zero)_lastAlivePosition=viewer.lastDeathPostion;
         UpdateOpening(viewer);
         bool inVisualRange=MikaExDomain.VisualRange(viewer,_lastAlivePosition);
+        _finale?.Tick(inVisualRange, _lastAlivePosition);
+        if (MikaExDomain.State.Final) inVisualRange = _finale?.RainViewer == true;
         bool useTrack=inVisualRange && (MikaExDomain.OpeningTick<0 || MikaExDomain.OpeningTick>=244);
         _music.Tick(_localOpening,useTrack);
         if(MikaExDomain.Active)
@@ -140,10 +162,20 @@ public sealed class BlackHolePreviewSystem : ModSystem
                 _fadeTicks=MikaExDomain.Owner==Main.myPlayer || _openingParticipant && _localOpening>=240?60:0;
                 _castStart=-1;StopAudio();
             }
-            Ticks=state.DomainTime;
+            Ticks=state.EffectTime;
             ResonanceTick=state.ResonanceTime;
+            if (state.StarTick >= 0 || (state.Final && !inVisualRange))
+            {
+                Enabled=false; Visibility=0; _fadeTicks=0;
+                return;
+            }
             bool inRange=inVisualRange;
-            _fadeTicks=Math.Clamp(_fadeTicks+(inRange?1:-1),0,60);
+            if (MikaExDomain.Phased)
+            {
+                // A spectator can see an edge well before their center crosses it.
+                _fadeTicks = MikaDomainEdge.Near(_lastAlivePosition) ? 60 : 0;
+            }
+            else _fadeTicks=Math.Clamp(_fadeTicks+(inRange?1:-1),0,60);
             Visibility=_fadeTicks/60f;
             Enabled=Visibility>0;
             if(_castStart!=state.ResonanceStart)
@@ -239,107 +271,135 @@ public sealed class BlackHolePreviewSystem : ModSystem
     }
     public override void ModifyScreenPosition()
     {
-        if(Enabled && !Main.gameMenu)
-            Main.screenPosition-=Shake(ResonanceTick)*Visibility*(KivotosClientConfig.Instance?.ScreenShakeStrength??1);
+        if (Main.gameMenu) return;
+        float multiplier = KivotosClientConfig.Instance?.ScreenShakeStrength ?? 1;
+        if (Enabled) Main.screenPosition -= Shake(ResonanceTick) * Visibility * multiplier;
+        var state = MikaExDomain.State;
+        if (_finale?.RainViewer != true || !state.Final) return;
+        // Same random direction per update and four-pixel peak as Hina's held gun.
+        float strength = state.Movie.Shake(state.MovieTick) * multiplier;
+        if (strength > 0)
+        {
+            uint seed = unchecked((uint)(MikaExDomain.Serial * 421 + state.MovieTick) * 0x9E3779B9u);
+            seed ^= seed >> 16; seed = unchecked(seed * 0x85EBCA6Bu); seed ^= seed >> 13;
+            Main.screenPosition += (seed * (MathHelper.TwoPi / 4294967296f)).ToRotationVector2() * strength;
+        }
     }
 
-    private void DrawDomainFrame(On_Main.orig_DoDraw orig,Main self,GameTime time)
+    private void PrepareFrame()
     {
-        if(Main.gameMenu || (!Enabled && _localOpening<0)){orig(self,time);return;}
-        _domain??=new MikaDomainRenderer();
-        var d=Main.graphics.GraphicsDevice;
-        var present=d.PresentationParameters;
-        int width=present.BackBufferWidth,height=present.BackBufferHeight;
-        bool drawDomain=Enabled && !Main.mapFullscreen;
-        if(drawDomain)_domain.Prepare();
-        if(_localOpening is >=0 and <MikaExState.OpeningDuration)
-            _shatter?.PrepareCapture(width,height);
-        bool shards=_localOpening>=MikaExState.OpeningDuration && !Main.mapFullscreen;
-        if(shards)_shatter?.Prepare(width,height,(_localOpening-MikaExState.OpeningDuration)/60f,MikaShatterTuning.Current);
-        var overlay=_localOpening is >=0 and <252 ? _domain.PrepareOpening(_localOpening):null;
-        if(drawDomain)
-        {
-            try { _environment.Draw(orig,self,time,Visibility); }
-            finally { _silhouette.End(); }
-        }
-        else orig(self,time);
-        if(!_captureAttempted && _localOpening>=MikaExState.OpeningCapture && _localOpening<MikaExState.OpeningDuration)
-        {
-            _captureAttempted=true;
-            try{_shatter?.Capture();}
-            catch(InvalidOperationException error){Mod.Logger.Warn("Mika shatter frame capture failed",error);}
-        }
-        if(overlay!=null)
-        {
-            Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,SamplerState.LinearClamp,
-                DepthStencilState.None,RasterizerState.CullNone);
-            float scale=Math.Max(width/(float)overlay.Width,height/(float)overlay.Height);
-            Main.spriteBatch.Draw(overlay,new Vector2(width/2f,height/2f),null,Color.White,0,overlay.Size()/2,
-                scale,SpriteEffects.None,0);
-            Main.spriteBatch.End();
-        }
+        _presenting = Enabled || _localOpening >= 0 || _finale?.RainViewer == true;
+        if (!_presenting) return;
+        _domain ??= new MikaDomainRenderer();
+        var screen = KivotosDrawLayersManager.Screen;
+        int width = screen.Width, height = screen.Height;
+        bool drawDomain = Enabled && !Main.mapFullscreen;
+        if (drawDomain) _domain.Prepare(gatherFrame: _finale?.GatherFrame ?? -1);
+        if (_localOpening is >= 0 and < MikaExState.OpeningDuration)
+            _shatter?.PrepareCapture(width, height);
+        if (_localOpening >= MikaExState.OpeningDuration && !Main.mapFullscreen)
+            _shatter?.Prepare(width, height, (_localOpening - MikaExState.OpeningDuration) / 60f, MikaShatterTuning.Current);
+        var shards = _localOpening >= MikaExState.OpeningDuration && !Main.mapFullscreen ? _shatter?.Composite : null;
+        // Keep the domain and its four gather exposures in front of scenery for the whole cast.
+        if (drawDomain || shards != null)
+            screen.BeforeTiles.Prepare(screen.Batch, drawDomain ? _domain.Composite : null, Visibility, shards);
+        if (_localOpening is >= 0 and < 252)
+            screen.AboveInterface.Prepare(screen.Batch, _domain.PrepareOpening(_localOpening));
+        _finale?.Prepare(screen);
+        float night = _finale?.Night ?? 0;
+        if (drawDomain) MikaDomainEdge.Prepare(screen, _environment);
+        if (drawDomain && !MikaDomainEdge.Partial || night > 0) _environment.Begin(night);
     }
-    private void InsertDomainDraws(ILContext il)
+
+    private bool Capturing => !_captureAttempted && _shatter?.CaptureTarget != null && !Main.mapFullscreen &&
+        _localOpening >= MikaExState.OpeningCapture && _localOpening < MikaExState.OpeningDuration;
+
+    private void BeginScene()
     {
-        var c=new ILCursor(il);
-        if(!c.TryGotoNext(MoveType.AfterLabel,i=>i.MatchLdsfld<Main>("spriteBatch"),
-                i=>i.MatchCall(typeof(ScreenDarkness),nameof(ScreenDarkness.DrawBack))))
-            throw new InvalidOperationException("Mika domain: background draw hook not found");
-        c.EmitDelegate<Action>(DrawComposite);
-        if(!c.TryGotoNext(MoveType.AfterLabel,i=>i.MatchLdarg(0),i=>i.MatchCall<Main>("DoDraw_WallsTilesNPCs")))
-            throw new InvalidOperationException("Mika domain: silhouette start hook not found");
-        c.EmitDelegate<Action>(BeginSilhouette);
-        // Leave the vanilla shimmer pass and the interface outside the silhouette.
-        if(!c.TryGotoNext(MoveType.AfterLabel,i=>i.MatchLdsfld<Main>("shimmerAlpha")))
-            throw new InvalidOperationException("Mika domain: silhouette end hook not found");
-        c.EmitDelegate<Action>(_silhouette.End);
-        if(!c.TryGotoNext(MoveType.AfterLabel,i=>i.MatchLdsfld<Main>("spriteBatch"),
-                i=>i.MatchCall(typeof(ScreenDarkness),nameof(ScreenDarkness.DrawFront))))
-            throw new InvalidOperationException("Mika domain: world lighting end hook not found");
-        c.EmitDelegate<Action>(_environment.RestoreWorldLighting);
+        if (!Capturing) return;
+        var device = Main.graphics.GraphicsDevice;
+        if (device.GetRenderTargets().Length != 0) return;
+        device.SetRenderTarget(_shatter.CaptureTarget);
+        device.Clear(Color.Black);
     }
+
+    private void EndSceneCapture(On_FilterManager.orig_EndCapture orig, FilterManager manager,
+        RenderTarget2D destination, RenderTarget2D source, RenderTarget2D swap, Color clear)
+    {
+        if (Capturing && manager == Filters.Scene && destination == null && source == Main.screenTarget)
+            destination = _shatter.CaptureTarget;
+        orig(manager, destination, source, swap, clear);
+    }
+
+    private void FinishFrame()
+    {
+        MikaDomainEdge.Finish();
+        _silhouette.End();
+        _environment.End();
+        if (Capturing) _captureAttempted = _shatter.PresentCapture(KivotosDrawLayersManager.Screen.Batch);
+    }
+
+    private void DrawAboveInterface()
+    {
+        if (!_presenting) return;
+        var screen = KivotosDrawLayersManager.Screen;
+        _finale?.Draw(screen);
+        screen.AboveInterface.Draw(screen.Batch);
+    }
+
     private void BeginSilhouette()
     {
-        if(_environment.Drawing)
-            _silhouette.Begin(Silhouette(ResonanceTick)*Visibility);
+        if (!_environment.Drawing || Main.mapFullscreen) return;
+        _silhouette.Begin(Silhouette(ResonanceTick) * Visibility, _environment.Darkness(Visibility));
     }
+
     private void DrawComposite()
     {
-        if(Main.gameMenu || Main.mapFullscreen || _domain==null)return;
-        var shards=_localOpening>=MikaExState.OpeningDuration?_shatter?.Composite:null;
-        if(!Enabled && shards==null)return;
-
-        // Vanilla already drew the Shimmer backdrop and stars below the skill art.
+        if (!_presenting || Main.gameMenu || Main.mapFullscreen) return;
+        var screen = KivotosDrawLayersManager.Screen;
+        if (!screen.BeforeTiles.Ready) return;
         Main.spriteBatch.End();
-        Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,Main.DefaultSamplerState,
-            DepthStencilState.None,RasterizerState.CullNone);
-        var bounds=new Rectangle(0,0,Main.screenWidth,Main.screenHeight);
-        Vector2 center=new(Main.screenWidth/2f,Main.screenHeight/2f);
-        if(Enabled)
+        try
         {
-            Main.spriteBatch.Draw(_domain.Composite,center,null,Color.White*Visibility,0,_domain.Composite.Size()/2,
-                ScreenScale,SpriteEffects.None,0);
-            _environment.ApplyWorldLighting();
+            if (MikaDomainEdge.Partial) { MikaDomainEdge.DrawSky(screen.Batch); return; }
+            if (Enabled) _environment.DrawDomainSky(screen, Visibility);
+            screen.BeforeTiles.Draw(screen.Batch);
         }
-        if(shards!=null)Main.spriteBatch.Draw(shards,bounds,Color.White);
-        Main.spriteBatch.End();
-        Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,Main.DefaultSamplerState,
-            DepthStencilState.None,Main.Rasterizer,null,Main.Transform);
+        finally
+        {
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
+        }
     }
-    public override void PostDrawTiles()
+
+    // Hit motes retain their synchronized positions and expiry counts, even when the camera moves.
+    public KivotosDrawLayer LayerToRenderTo => KivotosDrawLayer.BeforeProjectiles;
+    private void CollectSparks(List<IPixelatedRenderer> layer)
     {
-        if(!Enabled || Main.gameMenu || PaintDemo || CompositionDemo!=null)return;
-        Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,SamplerState.LinearClamp,DepthStencilState.None,RasterizerState.CullNone,null,Main.GameViewMatrix.TransformationMatrix);
-        MikaDomainStars.DrawSparks();Main.spriteBatch.End();
+        if (Enabled && _domain != null && !Main.mapFullscreen && !PaintDemo && CompositionDemo == null && MikaDomainStars.HasSparks)
+            layer.Add(this);
     }
+    public void RenderPixelated(SpriteBatch batch) => MikaDomainStars.DrawSparks(batch, _domain);
+
     public override void Unload()
     {
-        On_Main.DoDraw-=DrawDomainFrame;IL_Main.DoDraw-=InsertDomainDraws;Reset();
+        KivotosDrawLayersManager.PrepareFrame -= PrepareFrame;
+        KivotosDrawLayersManager.BeginScene -= BeginScene;
+        On_FilterManager.EndCapture -= EndSceneCapture;
+        KivotosDrawLayersManager.BeforeTiles -= DrawComposite;
+        KivotosDrawLayersManager.BeforeEntities -= BeginSilhouette;
+        KivotosDrawLayersManager.AfterTerrain -= _silhouette.EndTerrain;
+        KivotosDrawLayersManager.AfterEntities -= _silhouette.End;
+        KivotosDrawLayersManager.FinishFrame -= FinishFrame;
+        KivotosDrawLayersManager.AboveInterface -= DrawAboveInterface;
+        PixelatedRenderManager.CollectBeforeProjectiles -= CollectSparks;
+        Reset();
         _silhouette?.Dispose();
         _environment?.Dispose();
         _music?.Dispose();
         _cues=Array.Empty<MikaResonanceRenderer.AudioCue>();
         var renderer=_domain;var shatter=_shatter;_domain=null;_shatter=null;
-        Main.QueueMainThreadAction(()=>{renderer?.Dispose();shatter?.Dispose();});
+        var finale=_finale;_finale=null;
+        Main.QueueMainThreadAction(()=>{renderer?.Dispose();shatter?.Dispose();finale?.Dispose();});
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Microsoft.Xna.Framework;
@@ -13,6 +13,7 @@ using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
+using MonoMod.Cil;
 
 namespace KivotosMod.Content.Tablet;
 
@@ -247,6 +248,7 @@ public sealed partial class TabletUiSystem : ModSystem
     public override void Load()
     {
         _instance = this;
+        IL_GameInterfaceLayer.Draw += ProtectSurface;
         _tabletInterface = new UserInterface();
         _tabletState = new TabletSurfaceState();
         _tabletState.Activate();
@@ -318,6 +320,7 @@ public sealed partial class TabletUiSystem : ModSystem
 
         _uiFont = ModContent.Request<DynamicSpriteFont>("KivotosMod/Assets/Tablet/Fonts/NotoSans", mode);
         _uiFontBold = ModContent.Request<DynamicSpriteFont>("KivotosMod/Assets/Tablet/Fonts/NotoSansBold", mode);
+        KText.RegisterTabletFonts(_uiFont.Value, _uiFontBold.Value);
         _digitsSmall = ModContent.Request<Texture2D>("KivotosMod/Assets/Tablet/Fonts/UIDigitsSmall", mode);
 
         string[] classroomNames =
@@ -345,6 +348,7 @@ public sealed partial class TabletUiSystem : ModSystem
 
     public override void Unload()
     {
+        IL_GameInterfaceLayer.Draw -= ProtectSurface;
         EndQuantityInput(false);
         Visible = false;
         _holdTimer = 0;
@@ -357,7 +361,7 @@ public sealed partial class TabletUiSystem : ModSystem
         _tabletRightWasDown = false;
         _iconLeftWasDown = false;
         _iconRightWasDown = false;
-        _inventoryMouseShieldActive = false;
+        _coverByTablet = _coverByIcon = _inventoryMouseShieldActive = false;
         _inventoryIconSheet = null;
         _settingsOpen = false;
         _pageTransitionElapsed = -1;
@@ -374,6 +378,9 @@ public sealed partial class TabletUiSystem : ModSystem
         ProductQuantities.Clear();
         _frame = _homeButton = _mainBackground = _shopBackground = _topBar = _returnButton = null;
         _shopSoraForeground = _shopSoraSpeechBubble = null;
+        ProductNames.Clear();
+        _cachedMailBody = null;
+        _cachedMailLines = null;
         _shopPanel = _productCard = _purchaseButton = _productPlus = _productMinus = null;
         _currencyPanel = _cartButton = _cartEntry = _cartPlus = _cartMinus = _cartRemove = null;
         _checkoutBackground = _checkoutPanel = _checkoutCancel = _checkoutConfirm = _checkoutCheckbox = null;
@@ -417,6 +424,7 @@ public sealed partial class TabletUiSystem : ModSystem
             return;
 
         Visible = true;
+        _greetingSeconds = 0;
         Startup.Start();
         OpenLobby();
         _previousUiAnimationTimestamp = 0;
@@ -507,7 +515,7 @@ public sealed partial class TabletUiSystem : ModSystem
         }
 
         if (!string.IsNullOrWhiteSpace(message) && Main.netMode != NetmodeID.Server)
-            Main.NewText(message, success ? new Color(120, 220, 255) : new Color(255, 120, 120));
+            Main.NewText(KText.Get(message), success ? new Color(120, 220, 255) : new Color(255, 120, 120));
     }
 
     internal static float UiAnimationDelta(long previous, long current)
@@ -611,6 +619,8 @@ public sealed partial class TabletUiSystem : ModSystem
         float animationSeconds = UiAnimationDelta(_previousUiAnimationTimestamp, timestamp);
         _previousUiAnimationTimestamp = timestamp;
         Startup.Update(animationSeconds);
+        if (_page == TabletPage.Shop && !PageTransitionActive && !Startup.Visible && FullyOpened)
+            _greetingSeconds += animationSeconds;
         TabletDynamicPortraitRenderer.UpdateSpine38(Mod, animationSeconds);
         if (_page == TabletPage.Home)
             UpdateLobby(animationSeconds);
@@ -1002,7 +1012,10 @@ public sealed partial class TabletUiSystem : ModSystem
 
         int switchTick = PageFadeTicks + PageHoldTicks;
         if (_pageTransitionElapsed == switchTick)
+        {
             _page = _pageTransitionTarget;
+            _greetingSeconds = 0;
+        }
 
         if (_pageTransitionElapsed >= PageTransitionTicks)
             _pageTransitionElapsed = -1;
@@ -1116,7 +1129,7 @@ public sealed partial class TabletUiSystem : ModSystem
                 long after = TabletCart.GetTotalCredits() + (long)product.PriceCredits * quantity;
                 if (after > TabletWallet.GetTotalCredits(Main.LocalPlayer))
                 {
-                    Main.NewText("余额不足，无法加入这么多商品。", new Color(255, 120, 120));
+                    Main.NewText(KText.Get("Shop.Cost"), new Color(255, 120, 120));
                     return;
                 }
 
@@ -1164,7 +1177,7 @@ public sealed partial class TabletUiSystem : ModSystem
                 if (after <= TabletWallet.GetTotalCredits(Main.LocalPlayer))
                     TabletCart.Adjust(line.ItemType, 1);
                 else
-                    Main.NewText("余额不足。", new Color(255, 120, 120));
+                    Main.NewText(KText.Get("Shop.Poor"), new Color(255, 120, 120));
                 SoundEngine.PlaySound(SoundID.MenuTick);
                 return;
             }
@@ -1173,35 +1186,15 @@ public sealed partial class TabletUiSystem : ModSystem
 
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
-        // Each vanilla UI layer starts/ends its own SpriteBatch. Do NOT call its Draw()
-        // from a legacy custom layer. Intercept the cursor state only while that original
-        // layer runs, and restore right after it. This protects inventory *buttons* too:
-        // sort/quick-stack, equipment toggles, hotbar, and their hover descriptions.
-        string[] vanillaHitTestLayers =
+        // Resolve coverage once in UI coordinates. Downstream layers may use world zoom.
+        layers.Insert(0, new LegacyGameInterfaceLayer("KivotosMod: Tablet hit test", () =>
         {
-            "Vanilla: Inventory",
-            "Vanilla: Info Accessories Bar",
-            "Vanilla: Settings Button",
-            "Vanilla: Hotbar",
-            "Vanilla: Builder Accessories Bar",
-            "Vanilla: Radial Hotbars",
-            "Vanilla: Mouse Over",
-            // The vanilla emote/chat button is NOT processed by the Inventory layer.
-            // Its tooltip (e.g. GameUI.Emote) is created later by Player Chat.
-            "Vanilla: Player Chat",
-        };
-        foreach (string layerName in vanillaHitTestLayers)
-        {
-            int at = layers.FindIndex(layer => layer.Name == layerName);
-            if (at < 0)
-                continue;
-            layers.Insert(at, new LegacyGameInterfaceLayer(
-                "KivotosMod: Shield Input Before " + layerName,
-                () => { ShieldVanillaInventoryMouse(); return true; }, InterfaceScaleType.UI));
-            layers.Insert(at + 2, new LegacyGameInterfaceLayer(
-                "KivotosMod: Restore Input After " + layerName,
-                () => { RestoreVanillaInventoryMouse(); return true; }, InterfaceScaleType.UI));
-        }
+            _coverByTablet = PointerOverInventoryTablet();
+            _coverByIcon = Main.playerInventory && !Main.gameMenu && ((!_openedFromInventory &&
+                (GetInventoryShortcutBounds().Contains(GetUiMousePosition().ToPoint()) || _draggingInventoryIcon)) ||
+                (_openingShortcutClick && Main.mouseLeft && GetInventoryShortcutBounds().Contains(GetUiMousePosition().ToPoint())));
+            return true;
+        }, InterfaceScaleType.UI));
 
         // Mouse Text can consume queued vanilla tooltip state before the tablet is drawn.
         // Cancel that state immediately before it is rendered, not only before the
@@ -1226,6 +1219,7 @@ public sealed partial class TabletUiSystem : ModSystem
             "KivotosMod: Inventory Tablet Shortcut and Surface",
             () =>
             {
+                _coverByTablet = _coverByIcon = false;
                 // Safety net for an interrupted inventory draw in another mod. Never
                 // leave mouse buttons masked when drawing the tablet or other UI.
                 RestoreVanillaInventoryMouse();
@@ -1274,7 +1268,7 @@ public sealed partial class TabletUiSystem : ModSystem
     // underlying vanilla inventory, even when the body is being right-dragged.
     private static bool PointerOverInventoryTablet()
     {
-        if (!_openedFromInventory || !Visible || Main.gameMenu || !Main.playerInventory)
+        if (!Visible || Main.gameMenu || Main.playerInventory && !_openedFromInventory)
             return false;
 
         Rectangle bounds = GetLayout().ToScreen(new Rectangle(0, 0, TabletWidth, TabletHeight));
@@ -1296,22 +1290,26 @@ public sealed partial class TabletUiSystem : ModSystem
         Main.mouseText = false;
     }
 
-    private static void ShieldVanillaInventoryMouse()
+    private static bool _coverByTablet, _coverByIcon;
+
+    // GameInterfaceLayer.Draw restores the original mouse for every zoom mode. Mask
+    // after the conversion, restore at the common exit (including the catch path).
+    private static void ProtectSurface(ILContext il)
     {
-        if (_restoreInventoryAfterEscape && Main.keyState.IsKeyDown(Keys.Escape))
-            Main.playerInventory = true;
+        var c = new ILCursor(il);
+        if (!c.TryGotoNext(i => i.Operand is Mono.Cecil.MethodReference { Name: "DrawSelf" }))
+            throw new InvalidOperationException("Missing GameInterfaceLayer.DrawSelf");
+        c.Emit(Mono.Cecil.Cil.OpCodes.Dup);
+        c.EmitDelegate<Action<GameInterfaceLayer>>(ShieldVanillaInventoryMouse);
+        c.GotoNext(MoveType.AfterLabel, i => i.Operand is Mono.Cecil.MethodReference { Name: "End" });
+        c.EmitDelegate<Action>(RestoreVanillaInventoryMouse);
+    }
 
-        _inventoryMouseShieldActive = false;
-        if (!Main.playerInventory || Main.gameMenu)
-            return;
-
-        Vector2 mouse = GetUiMousePosition();
-        bool coverByTablet = PointerOverInventoryTablet();
-        bool coverByIcon = (!_openedFromInventory
-            && (GetInventoryShortcutBounds().Contains(mouse.ToPoint()) || _draggingInventoryIcon))
-            || (_openingShortcutClick && Main.mouseLeft && GetInventoryShortcutBounds().Contains(mouse.ToPoint()));
-        if (!coverByTablet && !coverByIcon)
-            return;
+    private static void ShieldVanillaInventoryMouse(GameInterfaceLayer layer)
+    {
+        if (Main.gameMenu || (!_coverByTablet && !_coverByIcon) ||
+            layer.Name.StartsWith("KivotosMod:", StringComparison.Ordinal) || layer.Name == "Vanilla: Cursor") return;
+        if (_restoreInventoryAfterEscape && Main.keyState.IsKeyDown(Keys.Escape)) Main.playerInventory = true;
 
         // Only suppress input while vanilla's inventory layer is executing. The tablet's
         // custom UI has already read the real mouse input during UpdateUI, and receives
@@ -1435,7 +1433,7 @@ public sealed partial class TabletUiSystem : ModSystem
             new Rectangle(0, 11 * 24, 34, 24), Color.White);
         if (hovered)
         {
-            Utils.DrawBorderString(sb, "左键：打开平板  右键拖动：移动图标",
+            Utils.DrawBorderString(sb, KText.Get("Tablet.Shortcut"),
                 new Vector2(bounds.X, bounds.Bottom + 5), Color.White, 0.68f);
         }
     }
@@ -1504,7 +1502,7 @@ public sealed partial class TabletUiSystem : ModSystem
             FormationSwitchRect.Contains(mouseTablet.ToPoint()), layout);
         DrawLegacyThreeFrameButton(sb, _formationFilterButton.Value, FormationFilterRect,
             FormationFilterRect.Contains(mouseTablet.ToPoint()), layout);
-        DrawText(sb, "Name", new Vector2(FormationSortRect.X + 20, FormationSortRect.Y + 3),
+        DrawText(sb, KText.Get("Outfit.Name"), new Vector2(FormationSortRect.X + 20, FormationSortRect.Y + 3),
             Color.White, 0.38f, layout, bold: true);
 
         DrawNativeCentered(sb, _formationSelectionBackground.Value, FormationSelectionBackgroundRect, layout);
@@ -1516,7 +1514,7 @@ public sealed partial class TabletUiSystem : ModSystem
         });
 
         int formationPageCount = Math.Max(1, (TabletStudentCatalog.FormationStudents.Count + 2) / 3 - 1);
-        DrawCenteredText(sb, $"{Math.Min(_formationScrollRow + 1, formationPageCount)}/{formationPageCount}  滚轮浏览",
+        DrawCenteredText(sb, KText.Format("Outfit.Scroll", Math.Min(_formationScrollRow + 1, formationPageCount), formationPageCount),
             new Vector2(FormationSelectionBackgroundRect.Center.X, 359f),
             Color.White, 0.29f, layout);
 
@@ -1527,9 +1525,9 @@ public sealed partial class TabletUiSystem : ModSystem
             FormationStudentButtonRect.Contains(mouseTablet.ToPoint()), layout);
         DrawLegacyThreeFrameButton(sb, _formationOutfitButton.Value, FormationOutfitButtonRect,
             FormationOutfitButtonRect.Contains(mouseTablet.ToPoint()), layout);
-        if (StudentFavoriteRect.Contains(mouseTablet.ToPoint())) Main.instance.MouseText("收藏学员 / 取消收藏");
+        if (StudentFavoriteRect.Contains(mouseTablet.ToPoint())) Main.instance.MouseText(KText.Get("Outfit.Favorite"));
         if (FormationOutfitButtonRect.Contains(mouseTablet.ToPoint()))
-            Main.instance.MouseText("切换该学生的服装（1×1 / 2×2）");
+            Main.instance.MouseText(KText.Get("Outfit.Switch"));
 
         DrawTabletPortrait(sb, selected, FormationPortraitRect, layout, mouseTablet,
             1.0f, FormationPortraitRootOffset, DisplayRect);
@@ -1554,15 +1552,13 @@ public sealed partial class TabletUiSystem : ModSystem
         DrawTexture(sb, _formationRoles.Value, new Rectangle(FormationInfoRect.X + 64, FormationInfoRect.Y + 6, 20, 20), layout,
             new Rectangle(selected.RoleFrame * roleFrameWidth, 0, roleFrameWidth, _formationRoles.Value.Height));
 
-        DrawCenteredText(sb, selected.DisplayName,
-            new Vector2(FormationNameplateRect.Center.X, FormationNameplateRect.Y + 6),
-            Color.White, 0.39f, layout);
+        DrawUpgradeLabel(sb, selected.DisplayName, FormationNameplateRect, Color.White, layout, .39f, true);
 
         bool clearHover = FormationClearRect.Contains(mouseTablet.ToPoint());
         bool selectHover = FormationSelectRect.Contains(mouseTablet.ToPoint());
         DrawFormationButton(sb, _formationClearButton.Value, FormationClearRect, clearHover, layout);
         DrawFormationButton(sb, _formationSelectButton.Value, FormationSelectRect, selectHover, layout);
-        DrawCenteredText(sb, "Select", new Vector2(FormationSelectRect.Center.X, FormationSelectRect.Y + 3),
+        DrawCenteredText(sb, KText.Get("Outfit.Select"), new Vector2(FormationSelectRect.Center.X, FormationSelectRect.Y + 3),
             Color.White, 0.36f, layout);
     }
 
@@ -1597,8 +1593,10 @@ public sealed partial class TabletUiSystem : ModSystem
         DrawTexture(sb, _formationRoles.Value, new Rectangle(tile.X + 4, tile.Y + 4, 24, 24), layout,
             new Rectangle(student.RoleFrame * roleFrameWidth, 0, roleFrameWidth, _formationRoles.Value.Height));
 
-        DrawCenteredText(sb, student.GivenName, new Vector2(tile.Center.X, tile.Y + 82),
-            Color.White, 0.31f, layout);
+        string label = student.GivenName;
+        if (hover && FormationListClip.Contains(mouseTablet.ToPoint()) && label != student.DisplayName)
+            Main.instance.MouseText(student.DisplayName);
+        DrawUpgradeLabel(sb, label, new Rectangle(tile.X + 1, tile.Y + 81, 70, 20), Color.White, layout, .31f, true);
     }
 
     private static void DrawTabletPortrait(
@@ -1768,6 +1766,27 @@ public sealed partial class TabletUiSystem : ModSystem
         return new Rectangle(44 + position % 3 * 76, 104 + position / 3 * 106 - (int)_formationScrollVisual, 72, 102);
     }
 
+    private static float _greetingSeconds;
+
+    private static void DrawShopGreeting(SpriteBatch sb, Layout layout)
+    {
+        const float secondsPerCharacter = .045f;
+        string greeting = KText.Get("Shop.Greeting");
+        float fadeStart = greeting.Length * secondsPerCharacter + 3f;
+        float alpha = Math.Clamp(1f - (_greetingSeconds - fadeStart), 0f, 1f);
+        if (alpha <= 0) return;
+
+        var bubble = ShopSoraSpeechBubbleRect;
+        sb.Draw(_shopSoraSpeechBubble.Value, layout.ToScreen(bubble), Color.White * alpha);
+        int count = Math.Min(greeting.Length, (int)(_greetingSeconds / secondsPerCharacter));
+        if (count == 0) return;
+        // Anchor to the completed sentence so characters never jump when the next one appears.
+        var size = _uiFontBold.Value.MeasureString(greeting);
+        float scale = Math.Min(.42f, (bubble.Width - 28f) / Math.Max(1f, size.X));
+        Vector2 start = bubble.Center.ToVector2() + new Vector2(0, 9) - size * (.5f * scale);
+        DrawText(sb, greeting[..count], start, new Color(44, 65, 87) * alpha, scale, layout);
+    }
+
     private static void DrawShop(SpriteBatch sb, Layout layout, Vector2 mouseTablet)
     {
         // The original visual composition has Sora serving as the clerk in the left half of
@@ -1784,7 +1803,7 @@ public sealed partial class TabletUiSystem : ModSystem
 
         // Keep the small clerk dialogue/counter bubble in front of the counter.  The shop
         // controls are drawn afterwards, matching the intended layer order.
-        DrawNativeCentered(sb, _shopSoraSpeechBubble.Value, ShopSoraSpeechBubbleRect, layout);
+        DrawShopGreeting(sb, layout);
 
         for (int i = 0; i < _categoryIcons.Length; i++)
         {
@@ -1794,7 +1813,7 @@ public sealed partial class TabletUiSystem : ModSystem
             if (i == 2)
             {
                 DrawShopFavoriteCategory(sb, rect, selected, hover, layout);
-                if (hover) Main.instance.MouseText("收藏商品");
+                if (hover) Main.instance.MouseText(KText.Get("Shop.Favorite"));
             }
             else DrawCategoryIcon(sb, _categoryIcons[i].Value, rect, selected, hover, layout);
         }
@@ -1843,22 +1862,55 @@ public sealed partial class TabletUiSystem : ModSystem
 
         DrawScrollbar(sb, products.Count, false, layout, mouseTablet);
         if (products.Count == 0)
-            DrawCenteredText(sb, "No items in this category", new Vector2(416, 210), new Color(70, 80, 95), 0.50f, layout);
+            DrawCenteredText(sb, KText.Get("Shop.Empty"), new Vector2(416, 210), new Color(70, 80, 95), 0.50f, layout);
+    }
+
+    private static readonly Dictionary<string, (string First, string Second)> ProductNames = new();
+
+    private static (string First, string Second) SplitProductName(string name)
+    {
+        var font = _uiFontBold.Value;
+        if (font.MeasureString(name).X * .27f <= 92) return (name, null);
+
+        // Keep words and Japanese compounds together where the available width allows.
+        int split = 1;
+        float best = float.MaxValue;
+        for (int i = 1; i < name.Length; i++)
+        {
+            string first = name[..i].TrimEnd(), second = name[i..].TrimStart();
+            if (first.Length == 0 || second.Length == 0 || BadLineStart(second[0])) continue;
+            float width = Math.Max(font.MeasureString(first).X, font.MeasureString(second).X);
+            if (char.IsWhiteSpace(name[i - 1]) || char.IsWhiteSpace(name[i]) || "・·：:/-".Contains(first[^1]))
+                width *= .66f;
+            else if (char.IsAsciiLetterOrDigit(name[i - 1]) && char.IsAsciiLetterOrDigit(name[i])) width *= 1.5f;
+            if (width < best) { split = i; best = width; }
+        }
+        return (name[..split].TrimEnd(), name[split..].TrimStart());
+    }
+
+    private static void DrawProductName(SpriteBatch sb, string name, Rectangle card, Layout layout)
+    {
+        if (!ProductNames.TryGetValue(name, out var lines))
+            ProductNames[name] = lines = SplitProductName(name);
+        var ink = new Color(48, 68, 93);
+        var area = new Rectangle(card.X + 8, card.Y + 5, card.Width - 16, lines.Second == null ? 26 : 13);
+        DrawUpgradeLabel(sb, lines.First, area, ink, layout, lines.Second == null ? .31f : .27f, true);
+        if (lines.Second == null) return;
+        area.Y += area.Height;
+        DrawUpgradeLabel(sb, lines.Second, area, ink, layout, .27f, true);
     }
 
     private static void DrawProductCard(SpriteBatch sb, TabletShopProduct product, Rectangle card, Vector2 mouseTablet, Layout layout)
     {
         DrawTexture(sb, _productCard.Value, card, layout);
-        string name = Lang.GetItemNameValue(product.ItemType);
-        if (name.Length > 18)
-            name = name[..17] + "…";
-        DrawCenteredText(sb, name, new Vector2(card.Center.X, card.Y + 5), new Color(48, 68, 93), 0.31f, layout);
+        string name = KText.ShopItemName(product.ItemType);
+        DrawProductName(sb, name, card, layout);
 
         Rectangle itemHoverRect = new(card.X + 8, card.Y + 38, 92, 48);
         DrawItemIcon(sb, product.ItemType, itemHoverRect, layout);
         DrawFavoriteIcon(sb, ProductFavoriteRect(card), Preferences.IsFavorite(product), false, layout);
         if (ShopListClip.Contains(mouseTablet.ToPoint()) && ProductFavoriteRect(card).Contains(mouseTablet.ToPoint()))
-            Main.instance.MouseText(Preferences.IsFavorite(product) ? "取消收藏" : "收藏商品");
+            Main.instance.MouseText(Preferences.IsFavorite(product) ? KText.Get("Shop.Unfavorite") : KText.Get("Shop.Favorite"));
         if (ShopListClip.Contains(mouseTablet.ToPoint()) && itemHoverRect.Contains(mouseTablet.ToPoint()) && !ProductFavoriteRect(card).Contains(mouseTablet.ToPoint()))
             ShowItemTooltip(product.ItemType);
 
@@ -1897,7 +1949,7 @@ public sealed partial class TabletUiSystem : ModSystem
 
         DrawScrollbar(sb, lines.Count, true, layout, mouseTablet);
         if (lines.Count == 0)
-            DrawCenteredText(sb, "Shopping cart is empty", new Vector2(416, 210), new Color(70, 80, 95), 0.50f, layout);
+            DrawCenteredText(sb, KText.Get("Shop.CartEmpty"), new Vector2(416, 210), new Color(70, 80, 95), 0.50f, layout);
 
     }
 
@@ -1913,10 +1965,8 @@ public sealed partial class TabletUiSystem : ModSystem
         if (ShopListClip.Contains(mouseTablet.ToPoint()) && itemHoverRect.Contains(mouseTablet.ToPoint()))
             ShowItemTooltip(line.ItemType);
 
-        string name = Lang.GetItemNameValue(line.ItemType);
-        if (name.Length > 22)
-            name = name[..21] + "…";
-        DrawText(sb, name, new Vector2(row.X + 50, row.Y + 7), new Color(48, 68, 93), 0.30f, layout);
+        string name = KText.ShopItemName(line.ItemType);
+        DrawUpgradeLabel(sb, name, new Rectangle(row.X + 50, row.Y + 5, 145, 18), new Color(48, 68, 93), layout, .30f);
 
         Rectangle remove = new(row.X + 200, row.Y + 6, 14, 16);
         Rectangle minus = new(row.X + 124, row.Y + 28, 14, 16);
@@ -1941,22 +1991,22 @@ public sealed partial class TabletUiSystem : ModSystem
         int panelFrameWidth = _checkoutPanel.Value.Width / 2;
         DrawNativeCentered(sb, _checkoutPanel.Value, CheckoutPanelRect, layout, new Rectangle(panelFrameWidth, 0, panelFrameWidth, _checkoutPanel.Value.Height));
 
-        DrawCenteredText(sb, "CONFIRM ORDER", new Vector2(422, 154), new Color(48, 68, 93), 0.42f, layout, bold: true);
-        DrawText(sb, "Order total", new Vector2(328, 186), new Color(48, 68, 93), 0.34f, layout);
+        DrawCenteredText(sb, KText.Get("Shop.Order"), new Vector2(422, 154), new Color(48, 68, 93), 0.42f, layout, bold: true);
+        DrawText(sb, KText.Get("Shop.Total"), new Vector2(328, 186), new Color(48, 68, 93), 0.34f, layout);
         DrawTinyIcon(sb, _creditIcon.Value, new Rectangle(328, 208, 18, 11), layout);
         DrawText(sb, TabletCart.GetTotalCredits().ToString("N0"), new Vector2(352, 204), new Color(76, 99, 149), 0.36f, layout);
 
         int checkboxFrameWidth = _checkoutCheckbox.Value.Width / 2;
         DrawNativeCentered(sb, _checkoutCheckbox.Value, new Rectangle(328, 250, 18, 18), layout, new Rectangle(checkboxFrameWidth, 0, checkboxFrameWidth, _checkoutCheckbox.Value.Height));
-        DrawText(sb, "Delivery Drone", new Vector2(352, 248), new Color(48, 68, 93), 0.36f, layout);
-        DrawText(sb, "One package · all cart items", new Vector2(328, 274), new Color(76, 99, 149), 0.30f, layout);
+        DrawText(sb, KText.Get("Shop.Drone"), new Vector2(352, 248), new Color(48, 68, 93), 0.36f, layout);
+        DrawText(sb, KText.Get("Shop.AllItems"), new Vector2(328, 274), new Color(76, 99, 149), 0.30f, layout);
 
         bool cancelHover = CheckoutCancelRect.Contains(mouseTablet.ToPoint()) && !_checkoutPending;
         bool confirmHover = CheckoutConfirmRect.Contains(mouseTablet.ToPoint()) && !_checkoutPending;
         DrawTwoFrameButton(sb, _checkoutCancel.Value, CheckoutCancelRect, cancelHover, layout);
         DrawTwoFrameButton(sb, _checkoutConfirm.Value, CheckoutConfirmRect, confirmHover, layout);
-        DrawCenteredText(sb, "Cancel", new Vector2(371, 309), Color.White, 0.34f, layout);
-        DrawCenteredText(sb, _checkoutPending ? "Processing..." : "Confirm", new Vector2(473, 309), new Color(48, 68, 93), 0.34f, layout);
+        DrawCenteredText(sb, KText.Get("Shop.Cancel"), new Vector2(371, 309), Color.White, 0.34f, layout);
+        DrawCenteredText(sb, _checkoutPending ? KText.Get("Shop.Busy") : KText.Get("Shop.Confirm"), new Vector2(473, 309), new Color(48, 68, 93), 0.34f, layout);
     }
 
     private static Rectangle GetCategoryRect(int index) => new(274, 80 + index * 28, 24, 24);
@@ -2042,11 +2092,11 @@ public sealed partial class TabletUiSystem : ModSystem
         DrawNativeCentered(sb, _topBar.Value, new Rectangle(36, 36, 514, 32), layout);
         string pageName = _page switch
         {
-            TabletPage.Home => "HOME",
-            TabletPage.Formation => "Unit Formation",
-            TabletPage.WeaponUpgrade => "武器升级",
-            TabletPage.Mail => "邮件",
-            _ => _showingCart ? "SHOP / CART" : "SHOP"
+            TabletPage.Home => KText.Get("Tablet.Home"),
+            TabletPage.Formation => KText.Get("Tablet.Formation"),
+            TabletPage.WeaponUpgrade => KText.Get("Tablet.Upgrade"),
+            TabletPage.Mail => KText.Get("Tablet.Mail"),
+            _ => _showingCart ? KText.Get("Tablet.Cart") : KText.Get("Tablet.Shop")
         };
         DrawText(sb, pageName, new Vector2(90, 43), new Color(48, 68, 93), 0.48f, layout, bold: true);
 
@@ -2080,9 +2130,9 @@ public sealed partial class TabletUiSystem : ModSystem
         DrawTexture(sb, _returnButton.Value, SettingsBackRect, layout,
             new Rectangle(returnFrame * returnFrameWidth, 0, returnFrameWidth, _returnButton.Value.Height));
 
-        DrawCenteredText(sb, "TABLET SETTINGS", new Vector2(SettingsPanelRect.Center.X + 10, SettingsPanelRect.Y + 9),
+        DrawCenteredText(sb, KText.Get("Tablet.Settings"), new Vector2(SettingsPanelRect.Center.X + 10, SettingsPanelRect.Y + 9),
             Color.White, 0.45f, layout);
-        DrawText(sb, "Tablet Resolution", new Vector2(SettingsPanelRect.X + 24, SettingsPanelRect.Y + 64),
+        DrawText(sb, KText.Get("Tablet.Resolution"), new Vector2(SettingsPanelRect.X + 24, SettingsPanelRect.Y + 64),
             new Color(48, 68, 93), 0.40f, layout, bold: true);
 
         TabletUiPreferencesPlayer prefs = Main.LocalPlayer.GetModPlayer<TabletUiPreferencesPlayer>();
@@ -2099,17 +2149,17 @@ public sealed partial class TabletUiSystem : ModSystem
             SettingsScaleDownRect.Contains(mouseTablet.ToPoint()), prefs.CanDecreaseScale, layout);
         DrawSettingsButton(sb, SettingsScaleUpRect, ">",
             SettingsScaleUpRect.Contains(mouseTablet.ToPoint()), prefs.CanIncreaseScale, layout);
-        DrawSettingsButton(sb, SettingsResetRect, "Reset 100%",
+        DrawSettingsButton(sb, SettingsResetRect, KText.Get("Tablet.Reset"),
             SettingsResetRect.Contains(mouseTablet.ToPoint()), true, layout);
 
-        DrawText(sb, "时钟来源", new Vector2(SettingsPanelRect.X + 24, 309),
+        DrawText(sb, KText.Get("Tablet.Clock"), new Vector2(SettingsPanelRect.X + 24, 309),
             new Color(48, 68, 93), 0.36f, layout);
-        DrawSettingsButton(sb, SettingsClockRealRect, "现实时间",
+        DrawSettingsButton(sb, SettingsClockRealRect, KText.Get("Tablet.Real"),
             SettingsClockRealRect.Contains(mouseTablet.ToPoint()), true, layout, prefs.UseRealTimeClock);
-        DrawSettingsButton(sb, SettingsClockGameRect, "游戏时间",
+        DrawSettingsButton(sb, SettingsClockGameRect, KText.Get("Tablet.Game"),
             SettingsClockGameRect.Contains(mouseTablet.ToPoint()), true, layout, !prefs.UseRealTimeClock);
 
-        DrawCenteredText(sb, "Back / ESC / gear: close",
+        DrawCenteredText(sb, KText.Get("Tablet.Close"),
             new Vector2(SettingsPanelRect.Center.X, SettingsPanelRect.Bottom - 20),
             new Color(90, 108, 130), 0.29f, layout, bold: false);
     }
@@ -2131,8 +2181,7 @@ public sealed partial class TabletUiSystem : ModSystem
                 ? new Color(76, 120, 190, 255)
                 : new Color(91, 113, 158, 255);
         DrawSolid(sb, rect, fill, layout);
-        DrawCenteredText(sb, text, new Vector2(rect.Center.X, rect.Y + 6),
-            Color.White, rect.Width > 60 ? 0.34f : 0.48f, layout, bold: true);
+        DrawUpgradeLabel(sb, text, rect, Color.White, layout, rect.Width > 60 ? .34f : .48f, true);
     }
 
     private static void DrawFrame(SpriteBatch sb, Layout layout, Vector2 mouseTablet)
@@ -2321,6 +2370,8 @@ public sealed partial class TabletUiSystem : ModSystem
         // damage, knockback, use speed, rarity, modded tooltip lines and description as inventory hover.
         _tabletTooltipItemType = itemType;
         Item sample = ContentSamples.ItemsByType[itemType].Clone();
+        if (_page == TabletPage.Shop && itemType < ItemID.Count)
+            sample.SetNameOverride(KText.ShopItemName(itemType));
         Main.HoverItem = sample;
         Main.hoverItemName = sample.Name;
         Main.instance.MouseText(Main.hoverItemName);

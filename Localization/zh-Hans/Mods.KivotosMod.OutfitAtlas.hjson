@@ -1,0 +1,335 @@
+Mods: {
+	KivotosMod: {
+		Items: {
+			OutfitArisuHead: {
+				DisplayName: 爱丽丝 · 常服 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitArisuBody: {
+				DisplayName: 爱丽丝 · 常服 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitArisuBoots: {
+				DisplayName: 爱丽丝 · 常服 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKeiHead: {
+				DisplayName: 凯伊 · 常服 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKeiBody: {
+				DisplayName: 凯伊 · 常服 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKeiBoots: {
+				DisplayName: 凯伊 · 常服 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitAkoHead: {
+				DisplayName: 亚子 · 常服 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitAkoBody: {
+				DisplayName: 亚子 · 常服 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitAkoBoots: {
+				DisplayName: 亚子 · 常服 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitYuzuHead: {
+				DisplayName: 柚子 · 常服 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitYuzuBody: {
+				DisplayName: 柚子 · 常服 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitYuzuBoots: {
+				DisplayName: 柚子 · 常服 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitArisu2x2Head: {
+				DisplayName: 爱丽丝 · 常服 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitArisu2x2Body: {
+				DisplayName: 爱丽丝 · 常服 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitArisu2x2Boots: {
+				DisplayName: 爱丽丝 · 常服 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKisaki2x2Head: {
+				DisplayName: 妃咲 · 常服 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKisaki2x2Body: {
+				DisplayName: 妃咲 · 常服 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKisaki2x2Boots: {
+				DisplayName: 妃咲 · 常服 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKoharu2x2Head: {
+				DisplayName: 小春 · 常服 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKoharu2x2Body: {
+				DisplayName: 小春 · 常服 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKoharu2x2Boots: {
+				DisplayName: 小春 · 常服 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMidori2x2Head: {
+				DisplayName: 小绿 · 常服 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMidori2x2Body: {
+				DisplayName: 小绿 · 常服 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMidori2x2Boots: {
+				DisplayName: 小绿 · 常服 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMomoi2x2Head: {
+				DisplayName: 小桃 · 常服 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMomoi2x2Body: {
+				DisplayName: 小桃 · 常服 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMomoi2x2Boots: {
+				DisplayName: 小桃 · 常服 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKokona2x2Head: {
+				DisplayName: 心奈 · 常服 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKokona2x2Body: {
+				DisplayName: 心奈 · 常服 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitKokona2x2Boots: {
+				DisplayName: 心奈 · 常服 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitArisuMaid2x2Head: {
+				DisplayName: 爱丽丝 · 女仆装 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitArisuMaid2x2Body: {
+				DisplayName: 爱丽丝 · 女仆装 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitArisuMaid2x2Boots: {
+				DisplayName: 爱丽丝 · 女仆装 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMidoriMaid2x2Head: {
+				DisplayName: 小绿 · 女仆装 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMidoriMaid2x2Body: {
+				DisplayName: 小绿 · 女仆装 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMidoriMaid2x2Boots: {
+				DisplayName: 小绿 · 女仆装 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMomoiMaid2x2Head: {
+				DisplayName: 小桃 · 女仆装 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMomoiMaid2x2Body: {
+				DisplayName: 小桃 · 女仆装 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMomoiMaid2x2Boots: {
+				DisplayName: 小桃 · 女仆装 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitYuzuMaid2x2Head: {
+				DisplayName: 柚子 · 女仆装 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitYuzuMaid2x2Body: {
+				DisplayName: 柚子 · 女仆装 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitYuzuMaid2x2Boots: {
+				DisplayName: 柚子 · 女仆装 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitShirokoFirstYear2x2Head: {
+				DisplayName: 白子 · 一年级 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitShirokoFirstYear2x2Body: {
+				DisplayName: 白子 · 一年级 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitShirokoFirstYear2x2Boots: {
+				DisplayName: 白子 · 一年级 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitHoshinoSwimsuit2x2Head: {
+				DisplayName: 星野 · 泳装 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitHoshinoSwimsuit2x2Body: {
+				DisplayName: 星野 · 泳装 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitHoshinoSwimsuit2x2Boots: {
+				DisplayName: 星野 · 泳装 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitHoshinoSwimsuitCoat2x2Head: {
+				DisplayName: 星野 · 泳装外套 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitHoshinoSwimsuitCoat2x2Body: {
+				DisplayName: 星野 · 泳装外套 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitHoshinoSwimsuitCoat2x2Boots: {
+				DisplayName: 星野 · 泳装外套 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitAzusaSwimsuit2x2Head: {
+				DisplayName: 梓 · 泳装 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitAzusaSwimsuit2x2Body: {
+				DisplayName: 梓 · 泳装 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitAzusaSwimsuit2x2Boots: {
+				DisplayName: 梓 · 泳装 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMikaAtlas2x2Head: {
+				DisplayName: 未花 · 常服 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMikaAtlas2x2Body: {
+				DisplayName: 未花 · 常服 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMikaAtlas2x2Boots: {
+				DisplayName: 未花 · 常服 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMikaAtlasHeadTwo2x2Head: {
+				DisplayName: 未花 · 头饰二式 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMikaAtlasHeadTwo2x2Body: {
+				DisplayName: 未花 · 头饰二式 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitMikaAtlasHeadTwo2x2Boots: {
+				DisplayName: 未花 · 头饰二式 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitSeiaAtlas2x2Head: {
+				DisplayName: 圣娅 · 常服 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitSeiaAtlas2x2Body: {
+				DisplayName: 圣娅 · 常服 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitSeiaAtlas2x2Boots: {
+				DisplayName: 圣娅 · 常服 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitHoshinoAtlas2x2Head: {
+				DisplayName: 星野 · 常服 · 2×2 · 头饰
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitHoshinoAtlas2x2Body: {
+				DisplayName: 星野 · 常服 · 2×2 · 上装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+
+			OutfitHoshinoAtlas2x2Boots: {
+				DisplayName: 星野 · 常服 · 2×2 · 下装
+				Tooltip: 可在什亭之匣的学员页面直接切换此外观
+			}
+		}
+	}
+}

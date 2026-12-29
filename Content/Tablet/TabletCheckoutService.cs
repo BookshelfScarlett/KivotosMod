@@ -20,7 +20,7 @@ public static class TabletCheckoutService
     {
         if (lines == null || lines.Count == 0)
         {
-            TabletUiSystem.HandleCheckoutResult(false, "购物车是空的。");
+            TabletUiSystem.HandleCheckoutResult(false, "Shop.CartEmpty");
             return;
         }
 
@@ -36,16 +36,16 @@ public static class TabletCheckoutService
 
     public static bool TryCheckoutAndQueue(Player player, IReadOnlyList<TabletCartLine> lines, out string message)
     {
-        message = "订单失败。";
+        message = "Shop.Failed";
         if (player == null || !player.active || player.dead)
         {
-            message = "当前无法下单。";
+            message = "Shop.Unavailable";
             return false;
         }
 
         if (lines == null || lines.Count == 0 || lines.Count > MaxLines)
         {
-            message = "购物车数据无效。";
+            message = "Shop.Invalid";
             return false;
         }
 
@@ -57,24 +57,24 @@ public static class TabletCheckoutService
         {
             if (!seen.Add(line.ItemType))
             {
-                message = "购物车存在重复商品。";
+                message = "Shop.Duplicate";
                 return false;
             }
 
             if (line.Quantity < 1 || line.Quantity > MaxQuantityPerLine)
             {
-                message = "商品数量无效。";
+                message = "Shop.Count";
                 return false;
             }
 
             if (!TabletShopCatalog.TryGetByItemType(line.ItemType, out TabletShopProduct product))
             {
-                message = "购物车里有已经下架的商品。";
+                message = "Shop.Removed";
                 return false;
             }
             if (!product.Available)
             {
-                message = "购物车里有尚未解锁的弹药。";
+                message = "Shop.Locked";
                 return false;
             }
 
@@ -84,7 +84,7 @@ public static class TabletCheckoutService
             }
             catch (OverflowException)
             {
-                message = "订单金额过大。";
+                message = "Shop.Limit";
                 return false;
             }
 
@@ -95,7 +95,7 @@ public static class TabletCheckoutService
             }
             catch (OverflowException)
             {
-                message = "商品数量过大。";
+                message = "Shop.TooMany";
                 return false;
             }
 
@@ -104,7 +104,7 @@ public static class TabletCheckoutService
             int maxStack = Math.Max(1, template.maxStack);
             if (totalStack <= 0 || (long)contents.Count + ((long)totalStack + maxStack - 1) / maxStack > MaxPackageStacks)
             {
-                message = "订单物品过多，请分批购买。";
+                message = "Shop.Split";
                 return false;
             }
             int remaining = totalStack;
@@ -119,7 +119,7 @@ public static class TabletCheckoutService
 
         if (contents.Count == 0)
         {
-            message = "没有可配送的商品。";
+            message = "Shop.NoDelivery";
             return false;
         }
 
@@ -132,7 +132,7 @@ public static class TabletCheckoutService
                 ItemIO.Send(item, writer, true);
                 if (payload.Length > MaxPackageBytes)
                 {
-                    message = "订单物品过多，请分批购买。";
+                    message = "Shop.Split";
                     return false;
                 }
             }
@@ -140,12 +140,12 @@ public static class TabletCheckoutService
 
         if (!TabletWallet.TrySpend(player, totalCredits))
         {
-            message = "余额不足。";
+            message = "Shop.Poor";
             return false;
         }
 
         TabletDeliveryOrderSystem.Enqueue(player, contents);
-        message = "订单已确认。无人机将携带整单包裹送达。";
+        message = "Shop.Accepted";
         return true;
     }
 }

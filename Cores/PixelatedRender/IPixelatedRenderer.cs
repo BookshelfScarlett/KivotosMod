@@ -4,7 +4,8 @@ using KivotosMod.Globals.Database.Enums;
 namespace KivotosMod.Cores.PixelatedRender
 {
     /// <summary>
-    /// 只支持BeforePlayers与BeforeDusts图层
+    /// 弹幕支持 BeforePlayer、BeforeDusts 和使用 AlphaBlend 的 BeforeProjectiles。
+    /// 屏幕特效使用 BeforeTiles 和 AboveInterface。
     /// </summary>
     public interface IPixelatedRenderer
     {

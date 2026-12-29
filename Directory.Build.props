@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- Prefer the active tModLoader profile. A separate Git checkout can override TmlTargets. -->
+    <TmlTargets Condition="'$(TmlTargets)' == '' and '$(OS)' == 'Windows_NT' and !Exists('$(MSBuildThisFileDirectory)../tModLoader.targets')">$([System.Environment]::GetFolderPath(SpecialFolder.MyDocuments))/My Games/Terraria/tModLoader/ModSources/tModLoader.targets</TmlTargets>
+    <TmlTargets Condition="'$(TmlTargets)' == ''">$(MSBuildThisFileDirectory)../tModLoader.targets</TmlTargets>
+  </PropertyGroup>
+</Project>

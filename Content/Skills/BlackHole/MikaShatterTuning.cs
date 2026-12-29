@@ -15,17 +15,17 @@ public sealed class MikaShatterTuning : ModSystem
         Action<MikaShatter.Physics,float> Write);
     private static readonly Field[] Fields=
     {
-        new("凸出深度",0,2,p=>p.Extrusion,(p,v)=>p.Extrusion=v),
-        new("作用力深度",-3,3,p=>p.ForceDepth,(p,v)=>p.ForceDepth=v),
-        new("作用力强度",-40,40,p=>p.Strength,(p,v)=>p.Strength=v),
-        new("旋转速度",0,3,p=>p.Spin,(p,v)=>p.Spin=v),
-        new("随机性",0,1,p=>p.Randomness,(p,v)=>p.Randomness=v),
-        new("重力",0,20,p=>p.Gravity,(p,v)=>p.Gravity=v),
-        new("重力 Z 方向",-1,1,p=>p.GravityZ,(p,v)=>p.GravityZ=v),
-        new("灯光深度",-5,5,p=>p.LightDepth,(p,v)=>p.LightDepth=v),
-        new("镜面反射",0,1,p=>p.Specular,(p,v)=>p.Specular=v),
-        new("裂纹第16层 色相",-180,180,_=>CrackGrade.X,(_,v)=>OpeningGrade=CrackGrade with { X=v }),
-        new("裂纹第16层 饱和度",-100,100,_=>CrackGrade.Y,(_,v)=>OpeningGrade=CrackGrade with { Y=v })
+        new("Shards.Depth",0,2,p=>p.Extrusion,(p,v)=>p.Extrusion=v),
+        new("Shards.ForceDepth",-3,3,p=>p.ForceDepth,(p,v)=>p.ForceDepth=v),
+        new("Shards.Strength",-40,40,p=>p.Strength,(p,v)=>p.Strength=v),
+        new("Shards.Spin",0,3,p=>p.Spin,(p,v)=>p.Spin=v),
+        new("Shards.Random",0,1,p=>p.Randomness,(p,v)=>p.Randomness=v),
+        new("Shards.Gravity",0,20,p=>p.Gravity,(p,v)=>p.Gravity=v),
+        new("Shards.GravityZ",-1,1,p=>p.GravityZ,(p,v)=>p.GravityZ=v),
+        new("Shards.Light",-5,5,p=>p.LightDepth,(p,v)=>p.LightDepth=v),
+        new("Shards.Reflection",0,1,p=>p.Specular,(p,v)=>p.Specular=v),
+        new("Shards.Hue",-180,180,_=>CrackGrade.X,(_,v)=>OpeningGrade=CrackGrade with { X=v }),
+        new("Shards.Saturation",-100,100,_=>CrackGrade.Y,(_,v)=>OpeningGrade=CrackGrade with { Y=v })
     };
     private static MikaShatter.Physics _settings;
     internal static MikaShatter.Physics Current=>_settings??MikaShatter.Defaults;
@@ -106,17 +106,17 @@ public sealed class MikaShatterTuning : ModSystem
         var batch=Main.spriteBatch;
         var pixel=Terraria.GameContent.TextureAssets.MagicPixel.Value;
         batch.Draw(pixel,Panel,new Color(24,20,42,242));
-        Utils.DrawBorderString(batch,"未花碎片调试桃",new Vector2(48,Top+9),Color.Plum,.85f);
+        Utils.DrawBorderString(batch,KText.Get("Mods.KivotosMod.Items.MikaShatterPeach.DisplayName"),new Vector2(48,Top+9),Color.Plum,.85f);
         for(int i=0;i<Fields.Length;i++)
         {
             var field=Fields[i];var box=Input(i);
-            Utils.DrawBorderString(batch,$"{field.Label}  [{field.Min}, {field.Max}]",new Vector2(48,box.Y),Color.White,.68f);
+            Utils.DrawBorderString(batch,$"{KText.Get(field.Label)}  [{field.Min}, {field.Max}]",new Vector2(48,box.Y),Color.White,.68f);
             batch.Draw(pixel,box,_focus==i?new Color(115,75,145):new Color(52,44,74));
             Utils.DrawBorderString(batch,_focus==i?_text+"|":field.Read(Current).ToString("0.###",CultureInfo.InvariantCulture),
                 new Vector2(box.X+7,box.Y),Color.White,.70f);
         }
         batch.Draw(pixel,ResetButton,new Color(85,56,111));
-        Utils.DrawBorderString(batch,"重置默认值",new Vector2(56,ResetButton.Y+3),Color.White,.68f);
+        Utils.DrawBorderString(batch,KText.Get("Shards.Reset"),new Vector2(56,ResetButton.Y+3),Color.White,.68f);
         Utils.DrawBorderString(batch,"×",new Vector2(CloseButton.X+7,CloseButton.Y),Color.White);
         return true;
     }

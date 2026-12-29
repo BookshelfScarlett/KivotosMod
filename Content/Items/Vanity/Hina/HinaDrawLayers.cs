@@ -10,7 +10,7 @@ namespace KivotosMod.Content.Items.Vanity.Hina;
 [Autoload(Side = ModSide.Client)]
 public sealed class HinaWingLayer : PlayerDrawLayer
 {
-    private static Asset<Texture2D>? _wings, _flight;
+    private static Asset<Texture2D> _wings, _flight;
 
     public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
         => !drawInfo.drawPlayer.dead
@@ -36,17 +36,10 @@ public sealed class HinaWingLayer : PlayerDrawLayer
             (int)(drawInfo.Position.Y - Main.screenPosition.Y + player.height - player.bodyFrame.Height + 4f));
         position += player.bodyPosition + new Vector2(player.bodyFrame.Width / 2f, player.bodyFrame.Height / 2f);
 
-        // Hina's integrated wings are authored at 50x56 per frame, while the rest of the
-        // player-format outfit uses the standard 40x56 frame width. Without compensating for
-        // that extra width, the wing sheet reads visually offset from the body. The offset
-        // must also follow horizontal facing/flip: when the player faces right we shift the
-        // wings left by half of the width delta, and when facing left (flipped) we shift them
-        // right by that same amount.
-        float horizontalCompensation = (texture.Width - player.bodyFrame.Width) * 0.5f;
-        if ((drawInfo.playerEffect & SpriteEffects.FlipHorizontally) != 0)
-            position.X += horizontalCompensation;
-        else
-            position.X -= horizontalCompensation;
+        // Both pairs of wings are centered around column 29, despite different
+        // amounts of empty space at the right of each sheet. Mirror the pivot once.
+        const float backX = 29f;
+        float originX = (drawInfo.playerEffect & SpriteEffects.FlipHorizontally) == 0 ? backX : texture.Width - backX;
 
         DrawData data = new(
             texture,
@@ -54,7 +47,7 @@ public sealed class HinaWingLayer : PlayerDrawLayer
             source,
             drawInfo.colorArmorBody,
             player.bodyRotation,
-            new Vector2(texture.Width / 2f, frameHeight / 2f),
+            new Vector2(originX, frameHeight / 2f),
             1f,
             drawInfo.playerEffect,
             0f)
@@ -69,7 +62,7 @@ public sealed class HinaWingLayer : PlayerDrawLayer
 [Autoload(Side = ModSide.Client)]
 public sealed class HinaDressHaloLayer : PlayerDrawLayer
 {
-    private static Asset<Texture2D> _halo;
+    private static Asset<Texture2D> _halo, _glow;
     public override bool GetDefaultVisibility(PlayerDrawSet info)
         => !info.drawPlayer.dead && !info.drawPlayer.ghost && HinaVanitySet.HeadVisible(info.drawPlayer);
     public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.Head);
@@ -78,15 +71,20 @@ public sealed class HinaDressHaloLayer : PlayerDrawLayer
     protected override void Draw(ref PlayerDrawSet info)
     {
         Player player = info.drawPlayer;
-        _halo ??= ModContent.Request<Texture2D>("KivotosMod/Content/Items/Vanity/Hina/HinaDressHalo", AssetRequestMode.ImmediateLoad);
-        var texture = _halo.Value;
+        const string path = "KivotosMod/Content/Items/Vanity/Hina/HinaDressHalo";
+        var texture = StudentSpriteDraw.LoadedTexture(ref _halo, path);
+        var glow = StudentSpriteDraw.LoadedTexture(ref _glow, path + "Glow");
         // The 58x77 source canvas extends the native player frame 21 pixels upward.
         Vector2 origin = info.headVect + new Vector2(9, player.gravDir > 0 ? 21 : 0);
         Vector2 position = info.helmetOffset + new Vector2(
             (int)(info.Position.X - Main.screenPosition.X - player.bodyFrame.Width / 2f + player.width / 2f),
             (int)(info.Position.Y - Main.screenPosition.Y + player.height - player.bodyFrame.Height + 4f))
             + player.headPosition + info.headVect;
-        info.DrawDataCache.Add(new DrawData(texture, position, null, Color.White * (1f - info.shadow),
+        info.DrawDataCache.Add(new DrawData(texture, position, null, info.colorArmorHead,
+            player.headRotation, origin, 1f, info.playerEffect, 0f) { shader = info.cHead });
+        // Only the supplied highlight pixels keep a brightness floor in darkness.
+        Color lit = Color.Lerp(info.colorArmorHead, Color.White * (1f - info.shadow), .62f);
+        info.DrawDataCache.Add(new DrawData(glow, position, null, lit,
             player.headRotation, origin, 1f, info.playerEffect, 0f) { shader = info.cHead });
     }
 }
@@ -94,7 +92,7 @@ public sealed class HinaDressHaloLayer : PlayerDrawLayer
 [Autoload(Side = ModSide.Client)]
 public sealed class HinaBodyBaseLayer : PlayerDrawLayer
 {
-    private static Asset<Texture2D>? _torso;
+    private static Asset<Texture2D> _torso;
 
     public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
         => !drawInfo.drawPlayer.dead

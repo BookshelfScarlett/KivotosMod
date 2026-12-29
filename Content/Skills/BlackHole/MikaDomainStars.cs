@@ -28,9 +28,12 @@ internal static class MikaDomainStars
     private static int _expired,_scatter=-1;
     private static readonly int[] SharedExpirations=new int[60];
     private static int _sharedFlying;
-    internal static int ActiveCount => Stars.FindAll(s=>s.Active).Count;
+    internal static int ActiveCount
+    {
+        get { int count = 0; foreach (var star in Stars) if (star.Active) count++; return count; }
+    }
     private const int SparksPerStar=20;
-    internal static string Status=>$"领域：{BlackHolePreviewSystem.Enabled}，命中星星：{Sparks.Count}，消失累计：{_expired}/{SparksPerStar}，星光：{Stars.FindAll(s=>s.Active).Count}/{Stars.Count}，扩散：{_scatter>=0}";
+    internal static string Status => KText.Format("Mika.Status", BlackHolePreviewSystem.Enabled, Sparks.Count, _expired, SparksPerStar, ActiveCount, Stars.Count, _scatter >= 0);
     internal static void Load()
     {
         if(Stars.Count>0)return;
@@ -113,7 +116,8 @@ internal static class MikaDomainStars
         writer.Write(_scatter);
         writer.Write((byte)_expired);
         writer.Write((byte)Stars.Count);
-        foreach(var star in Stars)writer.Write((short)(star.Active?star.Born:-1));
+        // Repeated timer resets can keep a domain alive past short.MaxValue ticks.
+        foreach(var star in Stars)writer.Write7BitEncodedInt(star.Active ? star.Born + 1 : 0);
     }
     internal static void ReadShared(BinaryReader reader)
     {
@@ -123,7 +127,7 @@ internal static class MikaDomainStars
         int count=reader.ReadByte();
         for(int i=0;i<count;i++)
         {
-            int born=reader.ReadInt16();
+            int born=reader.Read7BitEncodedInt()-1;
             if(i>=Stars.Count)continue;
             if(born<0)Stars[i].Active=false;
             else Activate(i,born);
@@ -221,7 +225,10 @@ internal static class MikaDomainStars
             float angle=s.Angle+rotation;
             float bloomMix=MathHelper.Clamp(burst/12,0,1);
             float flicker=.9f+.1f*MathF.Sin(now*.12f+s.Original.X*.03f);
-            if(burst>0)for(int j=16;j>=1;j--)renderer.DrawBloom(s.Texture,back,true,pos-direction*j*(2+burst*.6f),s.Scale*(1-j/24f),angle,hue+j*20,1,back?_mask:null,.24f*(1-j/17f));
+            if (burst > 0)
+                for (int j = 16; j >= 1; j--)
+                    renderer.DrawBloom(s.Texture, back, true, pos - direction * j * (2 + burst * .6f),
+                        s.Scale * (1 - j / 24f), angle, hue + j * 20, 1, back ? _mask : null, .24f * (1 - j / 17f));
             renderer.Sprite(s.Glow,pos+s.GlowOffset.RotatedBy(rotation),s.GlowScale,s.GlowAngle+rotation,hue,s.Saturation,back?_mask:null,1,Vector3.Zero);
             renderer.Sprite(s.Texture,pos,s.Scale,angle,hue,s.Saturation,back?_mask:null,1,Vector3.Zero);
             // AE Composite Original=Behind puts the original behind its glow.
@@ -229,10 +236,11 @@ internal static class MikaDomainStars
             if(bloomMix>0)renderer.DrawBloom(s.Texture,back,true,pos,s.Scale,angle,hue,s.Saturation,back?_mask:null,s.Intensity*bloomMix*flicker);
         }
     }
-    internal static void DrawSparks()
+    internal static bool HasSparks => Sparks.Count > 0;
+    internal static void DrawSparks(SpriteBatch batch, MikaDomainRenderer renderer)
     {
         if(_sparkTexture==null)return;
-        var texture=ModContent.Request<Microsoft.Xna.Framework.Graphics.Texture2D>("KivotosMod/Assets/Skills/MikaDomain/"+_sparkTexture).Value;
-        foreach(var p in Sparks)Main.spriteBatch.Draw(texture,p.Position-Main.screenPosition,null,Color.White*(1-p.Age/60f),p.Rotation,texture.Size()/2, .035f,0,0);
+        var texture=renderer.Texture(_sparkTexture);
+        foreach(var p in Sparks)batch.Draw(texture,p.Position-Main.screenPosition,null,Color.White*(1-p.Age/60f),p.Rotation,texture.Size()/2, .035f,0,0);
     }
 }

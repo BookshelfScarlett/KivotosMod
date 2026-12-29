@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework.Graphics;
@@ -68,17 +68,37 @@ public sealed partial class TabletUiSystem
     }
     private static int MailLineHeight => Math.Max(12,(int)MathF.Ceiling(_uiFont.Value.LineSpacing*.30f));
     private static int MailVisibleLines => Math.Max(1,(MailBodyClip.Height-8)/MailLineHeight);
+    private static string _cachedMailBody;
+    private static List<string> _cachedMailLines;
+    private static bool BadLineStart(char c) => "、。，．！？：；）】」』》…・·ーぁぃぅぇぉゃゅょっァィゥェォャュョッ,.:;!?)]".Contains(c);
+
     private static List<string> MailLines(string text)
     {
-        var font=_uiFont.Value;const float scale=.30f;
-        var lines=new List<string>();string line="";
-        foreach(char c in text)
+        if (text == _cachedMailBody && _cachedMailLines != null) return _cachedMailLines;
+        var lines = new List<string>();
+        var font = _uiFont.Value;
+        foreach (string paragraph in text.ReplaceLineEndings("\n").Split('\n'))
         {
-            if(c=='\n'){lines.Add(line);line="";continue;}
-            if(font.MeasureString(line+c).X*scale>274&&line.Length>0){lines.Add(line);line="";}
-            line+=c;
+            if (paragraph.Length == 0) { lines.Add(""); continue; }
+            for (int start = 0; start < paragraph.Length;)
+            {
+                int end = start + 1;
+                while (end < paragraph.Length && font.MeasureString(paragraph[start..(end + 1)]).X * .30f <= 274f)
+                    end++;
+                if (end < paragraph.Length)
+                {
+                    // Prefer a whole word in spaced scripts, then wrap CJK and long words by character.
+                    int space = paragraph.LastIndexOf(' ', end, end - start);
+                    if (space > start) end = space;
+                    while (end > start + 1 && BadLineStart(paragraph[end])) end--;
+                }
+                lines.Add(paragraph[start..end].TrimEnd());
+                start = end;
+                while (start < paragraph.Length && paragraph[start] == ' ') start++;
+            }
         }
-        if(line.Length>0)lines.Add(line);return lines;
+        _cachedMailBody = text;
+        return _cachedMailLines = lines;
     }
     private static void DrawMailbox(SpriteBatch sb,Layout layout,Vector2 mouse)
     {
@@ -103,10 +123,10 @@ public sealed partial class TabletUiSystem
                 DrawTextureFit(sb,MailTexture(envelope),new Rectangle(row.Right-18,row.Bottom-17,14,12),layout);
                 if (!entry.Read) DrawUnreadDot(sb, row.Right - 7, row.Y + 8, layout);
                 DrawTextureFit(sb,MailTexture(entry.Favorite?"Favorite":"NotFavorite"),MailStar(row),layout);
-                if(MailStar(row).Contains(mouse.ToPoint()))Main.instance.MouseText(entry.Favorite?"取消收藏":"收藏邮件");
+                if(MailStar(row).Contains(mouse.ToPoint()))Main.instance.MouseText(entry.Favorite?KText.Get("Shop.Unfavorite"):KText.Get("Mail.Favorite"));
             }
         });
-        if(entries.Count==0)DrawUpgradeLabel(sb,"暂无邮件",new Rectangle(62,190,154,24),Color.White,layout,.35f,true);
+        if(entries.Count==0)DrawUpgradeLabel(sb,KText.Get("Mail.Empty"),new Rectangle(62,190,154,24),Color.White,layout,.35f,true);
         var selected=SelectedMail();
         MailPanel(sb,new Rectangle(242,84,292,46),layout,new Color(246,252,255));
         MailPanel(sb,new Rectangle(242,136,292,272),layout,new Color(246,252,255));
@@ -125,7 +145,7 @@ public sealed partial class TabletUiSystem
                 DrawText(sb,lines[i],new Vector2(250,144+(i-_mailBodyScroll)*MailLineHeight),new Color(38,56,77),.30f,layout,bold:false);
         });
         DrawSolid(sb,new Rectangle(248,319,280,1),new Color(148,170,188),layout);
-        DrawUpgradeLabel(sb,"学员赠礼",new Rectangle(250,321,114,13),new Color(70,89,104),layout,.23f);
+        DrawUpgradeLabel(sb,KText.Get("Mail.Gifts"),new Rectangle(250,321,114,13),new Color(70,89,104),layout,.23f);
         for(int i=0;i<selected.Gifts.Count;i++)
         {
             var gift=selected.Gifts[i];var cell=new Rectangle(250+i%9*30,337+i/9*30,27,27);
@@ -139,6 +159,6 @@ public sealed partial class TabletUiSystem
         DrawNineSlice(sb,_formationSelectButton.Value,MailClaimRect,layout,Color.White,8,
             new Rectangle(buttonFrame*buttonWidth,0,buttonWidth,_formationSelectButton.Value.Height));
         if(selected.Claimed)DrawSolid(sb,MailClaimRect,Color.Black*.25f,layout);
-        DrawUpgradeLabel(sb,selected.Pending?"投递中":selected.Claimed?"已收取":"收取",MailClaimRect,Color.White,layout,.33f,true);
+        DrawUpgradeLabel(sb,selected.Pending?KText.Get("Mail.Sending"):selected.Claimed?KText.Get("Mail.Claimed"):KText.Get("Mail.Claim"),MailClaimRect,Color.White,layout,.33f,true);
     }
 }

@@ -17,10 +17,10 @@ public sealed class MikaDomainTuning : ModSystem
     internal static readonly MikaVisualSettings Committed=new();
     private static int[] Flower=>Draft.Flower;
     private static int[] Apple=>Draft.Apple;
-    private static readonly string[] FlowerLabels={"第77层 高光全透明度","第107层 发光遮罩前透明度","第108层 发光遮罩后透明度",
-        "第109层 光带下透明度","第161层 光带遮罩透明度","第76层 光谱3饱和度",
-        "前方星光发光阈值 (%)","前方星光发光半径","后方星光发光阈值 (%)","后方星光发光半径"};
-    private static readonly string[] AppleLabels={"显示范围 X","显示范围 Y","震动频率 (次/秒)","最大震幅 (像素)"};
+    private static readonly string[] FlowerLabels={"Mika.Fill","Mika.FrontMask","Mika.BackMask",
+        "Mika.Ribbon","Mika.RibbonMask","Mika.Spectrum",
+        "Mika.FrontThreshold","Mika.FrontRadius","Mika.BackThreshold","Mika.BackRadius"};
+    private static readonly string[] AppleLabels={"Mika.X","Mika.Y","Mika.Rate","Mika.Amplitude"};
     private static bool _apple,_locked=true;
     private static float _ratio=1850f/1195;
     private static int[] Values=>_apple?Apple:Flower;
@@ -122,22 +122,22 @@ public sealed class MikaDomainTuning : ModSystem
     {
         var sb=Main.spriteBatch;var pixel=Terraria.GameContent.TextureAssets.MagicPixel.Value;
         sb.Draw(pixel,Panel,new Color(24,20,42,240));
-        Utils.DrawBorderString(sb,_apple?"未花黑洞视野苹果":"未花黑洞调色花",new Vector2(48,Top+8),Color.Plum,.85f);
+        Utils.DrawBorderString(sb,_apple?KText.Get("Mods.KivotosMod.Items.MikaDomainTuningApple.DisplayName"):KText.Get("Mods.KivotosMod.Items.MikaDomainTuningFlower.DisplayName"),new Vector2(48,Top+8),Color.Plum,.85f);
         for(int i=0;i<Values.Length;i++)
         {
             var box=Field(i);int y=box.Y+2;
-            Utils.DrawBorderString(sb,Labels[i],new Vector2(48,y),Color.White,.7f);
+            Utils.DrawBorderString(sb,KText.Get(Labels[i]),new Vector2(48,y),Color.White,.7f);
             sb.Draw(pixel,box,_focus==i?new Color(115,75,145):box.Contains(_mouse.ToPoint())?new Color(75,65,100):new Color(45,40,65));
             Utils.DrawBorderString(sb,_focus==i?_text+"|":Values[i].ToString(),new Vector2(box.X+8,y),Color.White,.8f);
         }
         if(_apple)
         {
             sb.Draw(pixel,LockButton,_locked?new Color(115,75,145):new Color(45,40,65));
-            Utils.DrawBorderString(sb,_locked?"宽高比锁定：开":"宽高比锁定：关",new Vector2(56,LockButton.Y+1),Color.White,.7f);
+            Utils.DrawBorderString(sb,_locked?KText.Get("Mika.Lock"):KText.Get("Mika.Unlock"),new Vector2(56,LockButton.Y+1),Color.White,.7f);
         }
-        Utils.DrawBorderString(sb,_apple?"尺寸 256–3072，频率 0–60，振幅 0–100":"透明度与发光 0–100，饱和度 -100–100",
+        Utils.DrawBorderString(sb,_apple?KText.Get("Mika.SizeRange"):KText.Get("Mika.ColorRange"),
             new Vector2(48,Top+PanelHeight-37),Color.LightGray,.6f);
-        Utils.DrawBorderString(sb,"Enter 或点击空白应用，Esc 关闭",new Vector2(48,Top+PanelHeight-19),Color.LightGray,.6f);
+        Utils.DrawBorderString(sb,KText.Get("Mika.Apply"),new Vector2(48,Top+PanelHeight-19),Color.LightGray,.6f);
         Utils.DrawBorderString(sb,"×",new Vector2(CloseButton.X,CloseButton.Y),Color.White);
         return true;
     }

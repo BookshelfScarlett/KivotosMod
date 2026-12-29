@@ -8,6 +8,7 @@ namespace KivotosMod.Content.Items.Vanity.Nozomi
 {
     public class NozomiHalo : BaseHalo
     {
+        public override string Texture => "KivotosMod/Assets/Texture/Items/Vanity/Nozomi/Halo";
         public override string HaloOwner => "Nozomi";
         public NozomiHalo(int playerIndex)
         {

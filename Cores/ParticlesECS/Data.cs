@@ -1,7 +1,8 @@
-﻿namespace KivotosMod.Cores.ParticlesECS
+namespace KivotosMod.Cores.ParticlesECS
 {
     public struct ECSParticleData()
     {
+        internal int MikaCapture;
         public int Type;
         public int whoAmI;
         public bool Active;

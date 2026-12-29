@@ -23,9 +23,11 @@ public sealed class MikaExHud : ModSystem
         var player = Main.LocalPlayer.GetModPlayer<MikaExPlayer>();
         var state = MikaExDomain.State;
         bool inDomain = MikaExDomain.InRange(Main.LocalPlayer);
+        if (inDomain && MikaExDomain.Owner != Main.myPlayer) return true;
         bool openingOwner=MikaExDomain.OpeningTick>=0 && !MikaExDomain.Active &&
             MikaExDomain.Owner==Main.myPlayer;
-        if (Main.LocalPlayer.dead || Main.mapFullscreen || (!inDomain && !player.Equipped && !openingOwner))
+        if (!inDomain && !openingOwner && !player.Charging) return true;
+        if (state.StarTick >= 0 || Main.LocalPlayer.dead || Main.mapFullscreen || (!inDomain && !player.Equipped && !openingOwner))
             return true;
 
         var batch = Main.spriteBatch;
@@ -41,7 +43,7 @@ public sealed class MikaExHud : ModSystem
         var frame = new Rectangle(x, y, width, height);
         int current = inDomain ? Math.Min(MikaExState.MaxDomainTime, state.DomainTime) / 60 :
             MikaExDomain.Active ? 0 : player.Charge;
-        int max = inDomain ? MikaExState.MaxDomainTime / 60 : MikaExState.MaxCharge;
+        int max = inDomain ? MikaExState.MaxDomainTime / 60 : player.Rules.Limit;
         int fill = (int)MathF.Round((height - 6) * current / (float)max);
         bool ready = inDomain ? state.Reserve > 0 && state.CanCastManually : current == max && !openingOwner;
 

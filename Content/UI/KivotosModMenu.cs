@@ -9,13 +9,7 @@ using Terraria.ModLoader;
 
 namespace KivotosMod.Content.UI;
 
-/// <summary>
-/// KivotosMod title-screen theme.
-///
-/// The vanilla/tModLoader menu controls are intentionally left untouched. This class only
-/// replaces the visual layer behind them and the menu music, which makes the mod much less
-/// brittle across tModLoader updates than patching Main.DrawMenu directly.
-/// </summary>
+/// <summary>Slideshow and root menu for the Kivotos theme.</summary>
 [Autoload(Side = ModSide.Client)]
 public sealed class KivotosModMenu : ModMenu
 {
@@ -32,11 +26,11 @@ public sealed class KivotosModMenu : ModMenu
     private static readonly float[] SlideDurations = { 4.2f, 3.8f, 4.8f, 4.3f };
 
     private const float CrossFadeSeconds = 0.85f;
-    private const float MenuReadabilityShade = 0.10f;
 
     private readonly Stopwatch _animationClock = new();
     private readonly Asset<Texture2D>[] _slides = new Asset<Texture2D>[SlidePaths.Length];
     private bool _slidesLoaded;
+    private Asset<Texture2D> _title;
 
     public override string DisplayName => "Kivotos";
 
@@ -105,16 +99,12 @@ public sealed class KivotosModMenu : ModMenu
             DrawCover(spriteBatch, next, nextIndex, nextProgress, fade);
         }
 
-        if (MenuReadabilityShade > 0f)
-        {
-            spriteBatch.Draw(
-                TextureAssets.MagicPixel.Value,
-                new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
-                Color.Black * MenuReadabilityShade);
-        }
+        if (KivotosTitleScreen.ShowingCredits) return false;
+        if (!KivotosTitleScreen.Active) return true;
 
-        // true = keep the normal tModLoader/Terraria logo and menu controls.
-        return true;
+        _title ??= ModContent.Request<Texture2D>("KivotosMod/Assets/Menu/KivotosLogo", AssetRequestMode.ImmediateLoad);
+        KivotosTitleScreen.DrawHeader(spriteBatch, _title.Value, elapsed);
+        return false;
     }
 
     private void EnsureSlidesLoaded()

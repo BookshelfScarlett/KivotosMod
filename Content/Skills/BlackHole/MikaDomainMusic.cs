@@ -25,8 +25,16 @@ internal sealed class MikaDomainMusic : IDisposable
     {
         if(useDomainTrack)
         {
-            _ending=FadeOutTicks;
+            _ending=(int)MathF.Round(FadeOutTicks*MikaExDomain.State.MusicVolume);
             _exclusive=true;
+            return;
+        }
+        if(MikaExDomain.State.Final)
+        {
+            // Outside the audience, keep the local soundtrack untouched.
+            _ending=0;
+            _exclusive=false;
+            _normalVolume=1;
             return;
         }
         if(_ending>0)

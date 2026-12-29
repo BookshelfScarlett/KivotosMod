@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Microsoft.Xna.Framework;
@@ -15,12 +15,9 @@ namespace KivotosMod.Content.Tablet;
 
 public sealed partial class TabletUiSystem
 {
-    // UILobby.prefab's Top / Left / Bottom groups, adapted to the tablet's 4:3 glass.
-    // Sprites are the original NGUI atlas crops, with their aspect ratio preserved.
-    private static readonly string[] LobbyIcons = { "Cafe", "SchaleBilding", "Student", "Edit", "Social", "Craft", "Shop", "Gacha" };
-    private static readonly string[] LobbyLabels = { "咖啡厅", "日程", "学生", "代理战斗", "社交", "武器升级", "商店", "招募" };
-    private static readonly string[] LobbyShortcutIcons = { "Common_Icon_Notice", "Common_Icon_MoMoTalk", "School_Icon_Schedule", "Common_Icon_Gembag" };
-    private static readonly string[] LobbyShortcutLabels = { "公告", "MomoTalk", "任务", "青辉石购买" };
+    // Keep the lobby's original logical rectangles for all hit tests.
+    private static readonly string[] LobbyIcons = { "Cafe", "Schedule", "Student", "Battle", "Social", "Upgrade", "Shop", "Recruit" };
+    private static readonly string[] LobbyShortcutIcons = { "Notice", "Talk", "Mission", "Mall" };
     private static readonly string[] LobbyBanners = { "Lobby_Gacha_Banner_210204_1", "Event_Banner_841_Jp", "Event_Banner_842_Jp" };
     private static readonly Rectangle LobbyBannerRect = new(458, 118, 77, 49);
     private static readonly Rectangle LobbyPickupRect = new(43, 294, 118, 59);
@@ -28,7 +25,6 @@ public sealed partial class TabletUiSystem
     private static readonly Rectangle LobbyHideRect = new(503, 77, 33, 25);
     private static readonly Rectangle LobbyMailRect = new(489, 40, 24, 25);
     private static readonly Rectangle LobbyCombatRect = new(453, 329, 82, 85);
-    private static readonly Rectangle LobbyRotateRect = new(465, 77, 34, 25);
     private static readonly Rectangle LobbyPortraitRect = new(128, 82, 328, 334);
     private static readonly Rectangle LobbyPreviousRect = new(34, 225, 19, 32);
     private static readonly Rectangle LobbyNextRect = new(524, 225, 20, 32);
@@ -44,9 +40,6 @@ public sealed partial class TabletUiSystem
     private static string _lobbyNotice;
     private static float _lobbyBannerTime;
     private static readonly Color LobbyInk = new(21, 55, 87);
-    private static readonly Color LobbyWhite = Color.White * (235f / 255f);
-    // UILobby's serialized inclineAngle is 10 degrees for the top goods and profile.
-    private const float LobbyIncline = 10f;
     private const float LobbyAronaScale = 0.30f;
     private static readonly Vector2 LobbyAronaAnchor = new(287, 480);
 
@@ -125,7 +118,7 @@ public sealed partial class TabletUiSystem
 
         if (!_lobbyHidden)
         {
-            LobbyPanel(sb, new Rectangle(39, 40, 125, 46), layout, LobbyInk, LobbyIncline);
+            PixelPanel(sb, "Profile", new Rectangle(39, 40, 125, 46), layout);
             LobbyText(sb, "HP", new Vector2(56, 43), new Color(255, 222, 45), 9f, layout);
             LobbyText(sb, Main.LocalPlayer.statLife.ToString(), new Vector2(57, 56), Color.White, 17f, layout, maxWidth: 34f);
             string name = Main.LocalPlayer.name;
@@ -139,29 +132,24 @@ public sealed partial class TabletUiSystem
             LobbyCurrency(sb, "Stamina", $"{Main.LocalPlayer.statMana}/{Main.LocalPlayer.statManaMax2}", new Rectangle(181, 40, 77, 25), layout, true);
             LobbyCurrency(sb, "Gold", credits.ToString("N0"), new Rectangle(265, 40, 102, 25), layout);
             LobbyCurrency(sb, "Diamond", (credits / TabletWallet.CreditsPerPyroxene).ToString("N0"), new Rectangle(374, 40, 82, 25), layout, true);
-            LobbyPanel(sb, new Rectangle(464, 40, 74, 25), layout, LobbyWhite, LobbyIncline);
-            LobbyIcon(sb, "Common_Icon_SpecialLobby", new Rectangle(468, 46, 17, 15), layout, new Color(131, 147, 159));
-            LobbyIcon(sb, "Common_Icon_Mail", new Rectangle(493, 46, 17, 15), layout, LobbyInk);
+            PixelPanel(sb, "MenuBar", new Rectangle(464, 40, 74, 25), layout);
+            LobbyIcon(sb, "Pixel/Members", new Rectangle(468, 46, 17, 15), layout, Color.White);
+            LobbyIcon(sb, "Pixel/Mail", new Rectangle(493, 46, 17, 15), layout, Color.White);
             if (Mailbox.HasUnread) DrawUnreadDot(sb, 510, 46, layout);
-            LobbyIcon(sb, "Common_Icon_Menu_Small", new Rectangle(519, 46, 15, 15), layout, LobbyInk);
+            LobbyIcon(sb, "Pixel/Menu", new Rectangle(519, 46, 15, 15), layout, Color.White);
             for (int i = 0; i < LobbyShortcutIcons.Length; i++)
             {
                 Rectangle rect = LobbyShortcutRect(i);
-                LobbyIconButton(sb, LobbyShortcutIcons[i], rect, LobbyShortcutLabels[i], mouse, layout, true);
+                LobbyIconButton(sb, LobbyShortcutIcons[i], rect, KText.Get("Lobby." + LobbyShortcutIcons[i]), mouse, layout, true);
             }
-            int banner = (int)(_lobbyBannerTime / 4f);
-            LobbyPanel(sb, new Rectangle(39, 392, 407, 23), layout, LobbyWhite, LobbyIncline);
+            PixelPanel(sb, "Footer", new Rectangle(39, 392, 407, 23), layout);
             for (int i = 0; i < LobbyIcons.Length; i++)
-                LobbyIconButton(sb, "Common_Icon_" + LobbyIcons[i], LobbyNavRect(i), LobbyLabels[i], mouse, layout, false);
+                LobbyIconButton(sb, LobbyIcons[i], LobbyNavRect(i), KText.Get("Lobby." + LobbyIcons[i]), mouse, layout, false);
             DrawLobbyClock(sb, layout);
-            DrawTextureFit(sb, LobbyTexture("Lobby_Icon_Work"), new Rectangle(451, 329, 87, 66), layout);
-            LobbyPanel(sb, new Rectangle(453, 387, 82, 27), layout, LobbyInk, LobbyIncline);
-            LobbyText(sb, "工作", new Vector2(494, 393), Color.White, 13f, layout);
-            LobbyPanel(sb, LobbyRotateRect, layout, new Color(205, 214, 221) * (220f / 255f), LobbyIncline);
-            LobbyIcon(sb, "Common_Icon_Change_Count", new Rectangle(470, 81, 24, 17), layout, new Color(131, 147, 159));
+            PixelPanel(sb, "Work", new Rectangle(451, 329, 87, 85), layout);
+            LobbyText(sb, KText.Get("Lobby.Work"), new Vector2(494, 393), Color.White, 13f, layout);
         }
-        LobbyPanel(sb, LobbyHideRect, layout, LobbyWhite, LobbyIncline);
-        LobbyIcon(sb, "Common_UIHide_Icon2", new Rectangle(510, 81, 19, 17), layout, LobbyInk);
+        PixelPanel(sb, "Hide", LobbyHideRect, layout);
         if (_lobbyCharactersOpen && !_lobbyHidden) DrawLobbyCharacters(sb, layout, mouse);
         if (_lobbyNotice != null) DrawLobbyNotice(sb, layout);
     }
@@ -175,9 +163,9 @@ public sealed partial class TabletUiSystem
         Rectangle decoration = realTime
             ? new Rectangle(403, 391, 36, 7)
             : new Rectangle(398, 392, 24, 5);
-        DrawTextureFit(sb, LobbyTexture("UIWorkAronaSceneBG_DecoColor"), decoration, layout);
+        DrawTextureFit(sb, LobbyTexture("Pixel/Clock"), decoration, layout);
         if (!realTime)
-            LobbyText(sb, Main.dayTime ? "白天" : "夜晚", new Vector2(434, 391), LobbyInk, 7f, layout, maxWidth: 20);
+            LobbyText(sb, Main.dayTime ? KText.Get("Lobby.Day") : KText.Get("Lobby.Night"), new Vector2(434, 391), LobbyInk, 7f, layout, maxWidth: 20);
         LobbyText(sb, time, new Vector2(LobbyClockRect.Center.X, 400), new Color(45, 70, 100), 11f, layout, maxWidth: LobbyClockRect.Width - 3);
     }
 
@@ -188,22 +176,30 @@ public sealed partial class TabletUiSystem
         return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}", minute / 60, minute % 60);
     }
 
+    private static void PixelPanel(SpriteBatch sb, string name, Rectangle rect, Layout layout) =>
+        sb.Draw(LobbyTexture("Pixel/" + name), layout.ToScreen(rect), Color.White);
+
     private static void LobbyCurrency(SpriteBatch sb, string icon, string value, Rectangle rect, Layout layout, bool plus = false)
     {
-        LobbyPanel(sb, rect, layout, LobbyWhite, LobbyIncline);
-        DrawTextureFit(sb, LobbyTexture("Common_Icon_" + icon), new Rectangle(rect.X + 3, rect.Y + 3, 17, 18), layout);
+        // The plus sign is baked into Counter. Use the unmarked panel for credits.
+        PixelPanel(sb, plus ? "Counter" : "MenuBar", rect, layout);
+        var texture = icon switch
+        {
+            "Gold" => _creditIcon.Value,
+            "Diamond" => _pyroxeneIcon.Value,
+            _ => LobbyTexture("Pixel/Stamina")
+        };
+        DrawTextureFit(sb, texture, new Rectangle(rect.X + 3, rect.Y + 3, 17, 18), layout);
         int textWidth = rect.Width - 26 - (plus ? 12 : 0);
         LobbyText(sb, value, new Vector2(rect.X + 23 + textWidth / 2f, rect.Y + 7), LobbyInk, 10f, layout, maxWidth: textWidth);
-        if (plus) LobbyIcon(sb, "Common_Plus_Btn", new Rectangle(rect.Right - 13, rect.Y + 8, 8, 8), layout, new Color(39, 175, 225));
     }
 
     private static void LobbyIconButton(SpriteBatch sb, string icon, Rectangle rect, string label, Vector2 mouse, Layout layout, bool panel)
     {
-        bool disabled = icon == "Common_Icon_Student";
+        bool disabled = icon == "Student";
         if (!disabled && rect.Contains(mouse.ToPoint())) DrawSolid(sb, rect, new Color(88, 207, 255) * (60f / 255f), layout);
-        if (icon == "Common_Icon_Craft") DrawAnvilIcon(sb, new Rectangle(rect.X + 8, rect.Y + 9, rect.Width - 16, 26), layout);
-        else DrawTextureFit(sb, LobbyTexture(icon), new Rectangle(rect.X + 6, rect.Y + 1, rect.Width - 12, panel ? 34 : 39), layout);
-        if (disabled) DrawSolid(sb, new Rectangle(rect.X + 6, rect.Y + 1, rect.Width - 12, panel ? 34 : 39), new Color(135, 145, 155) * .60f, layout);
+        Rectangle box = new(rect.X + 6, rect.Y + 1, rect.Width - 12, panel ? 34 : 39);
+        LobbyIcon(sb, "Pixel/" + icon, box, layout, disabled ? Color.White * .65f : Color.White);
         Vector2 labelPosition = new(rect.Center.X, rect.Y + (panel ? 37 : 40));
         if (panel)
         {
@@ -274,7 +270,7 @@ public sealed partial class TabletUiSystem
     private static void DrawLobbyCharacters(SpriteBatch sb, Layout layout, Vector2 mouse)
     {
         LobbyPanel(sb, new Rectangle(318, 109, 216, 155), layout);
-        LobbyText(sb, "大厅角色", new Vector2(426, 116), LobbyInk, 12f, layout);
+        LobbyText(sb, KText.Get("Lobby.Companion"), new Vector2(426, 116), LobbyInk, 12f, layout);
         var students = TabletStudentCatalog.CompanionStudents;
         for (int i = 0; i < students.Count; i++)
         {
@@ -290,8 +286,8 @@ public sealed partial class TabletUiSystem
         DrawSolid(sb, DisplayRect, Color.Black * 0.28f, layout);
         LobbyPanel(sb, LobbyNoticeRect, layout);
         LobbyText(sb, _lobbyNotice, new Vector2(305, 180), LobbyInk, 16f, layout);
-        LobbyText(sb, "此入口已还原，功能尚未接入。", new Vector2(305, 215), LobbyInk, 11f, layout);
-        LobbyText(sb, "点击返回大厅", new Vector2(305, 253), new Color(29, 155, 210), 11f, layout);
+        LobbyText(sb, KText.Get("Lobby.Pending"), new Vector2(305, 215), LobbyInk, 11f, layout);
+        LobbyText(sb, KText.Get("Lobby.Return"), new Vector2(305, 253), new Color(29, 155, 210), 11f, layout);
     }
 
     private static void HandleLobbyClick(Player player, Point point)
@@ -302,11 +298,6 @@ public sealed partial class TabletUiSystem
         if (!_lobbyHidden)
         {
             if (LobbyCharacterRect.Contains(point)) return; // Reserved; temporarily disabled.
-            if (LobbyRotateRect.Contains(point))
-            {
-                // Temporarily disabled: our own Arona is the active portrait.
-                return;
-            }
             for (int i = 0; i < LobbyIcons.Length; i++)
             {
                 if (!LobbyNavRect(i).Contains(point)) continue;
@@ -330,14 +321,14 @@ public sealed partial class TabletUiSystem
                     _formationScrollVisual = _formationScrollRow * 106;
                     RequestPage(TabletPage.Formation);
                 }
-                else _lobbyNotice = LobbyLabels[i];
+                else _lobbyNotice = KText.Get("Lobby." + LobbyIcons[i]);
                 SoundEngine.PlaySound(SoundID.MenuOpen);
                 return;
             }
             for (int i = 0; i < LobbyShortcutIcons.Length; i++)
-                if (LobbyShortcutRect(i).Contains(point)) { _lobbyNotice = LobbyShortcutLabels[i]; return; }
+                if (LobbyShortcutRect(i).Contains(point)) { _lobbyNotice = KText.Get("Lobby." + LobbyShortcutIcons[i]); return; }
             if (LobbyMailRect.Contains(point)) { _mailScroll = _mailBodyScroll = 0; RequestPage(TabletPage.Mail); return; }
-            if (LobbyCombatRect.Contains(point)) { _lobbyNotice = "工作"; return; }
+            if (LobbyCombatRect.Contains(point)) { _lobbyNotice = KText.Get("Lobby.Work"); return; }
         }
         if (LobbyPortraitRect.Contains(point) && player.GetModPlayer<TabletCompanionPlayer>().Companion == TabletStudentId.Arona)
         {

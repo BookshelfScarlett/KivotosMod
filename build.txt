@@ -1,4 +1,4 @@
 displayName = KivotosMod
 author = HiDa
 version = 0.1
-buildIgnore = Tools/*
+buildIgnore = Tools/*, Tests/*, Properties/*, .git/*, .github/*, .vs/*, .idea/*, .vscode/*, bin/*, obj/*, *.slnx, *.props, *.md, *.zip, *.7z, *.rar, *.user, *.bak, *.log, *.tmp, README-*.txt
